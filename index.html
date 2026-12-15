@@ -2262,132 +2262,116 @@ function findBestWithMissingShapes(items) {
     { name: '4格-豎右上2', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:1},{r:2,c:1}] }
   ];
 
-  // 快速檢查所有連通空格大小，若有 1 格或 2 格的死角直接剪枝
-  function hasTinyHole(board) {
-    var vis = [];
-    for (var r = 0; r < 6; r++) vis.push([false,false,false,false,false,false]);
-    for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 6; c++) {
-        if (board[r][c] === null && !vis[r][c]) {
-          var q = [[r, c]], cnt = 0;
-          vis[r][c] = true;
-          while (q.length > 0) {
-            var cur = q.shift();
-            cnt++;
-            var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-            for (var d = 0; d < 4; d++) {
-              var nr = cur[0] + dirs[d][0], nc = cur[1] + dirs[d][1];
-              if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6 && board[nr][nc] === null && !vis[nr][nc]) {
-                vis[nr][nc] = true;
-                q.push([nr, nc]);
-              }
+  var maxKeepLimit = Math.min(items.length, 9);
+  for (var maxKeep = maxKeepLimit; maxKeep >= 1; maxKeep--) {
+    var g = [];
+    for (var r = 0; r < 6; r++) g.push([null, null, null, null, null, null]);
+    var candidates = [];
+    var steps = 0;
+
+    function collect(idx, usedCount, filled) {
+      if (steps++ > 60000 || candidates.length >= 80) return;
+      if (usedCount === maxKeep || idx >= items.length) {
+        if (usedCount === maxKeep && filled > 0) {
+          var copy = [];
+          for (var r = 0; r < 6; r++) copy.push(g[r].slice());
+          candidates.push(copy);
+        }
+        return;
+      }
+      var item = items[idx];
+      for (var r = 0; r < 6; r++) {
+        for (var c = 0; c < 6; c++) {
+          var ok = true;
+          for (var k = 0; k < item.cells.length; k++) {
+            var nr = r + item.cells[k].r, nc = c + item.cells[k].c;
+            if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc] !== null) { ok = false; break; }
+          }
+          if (ok) {
+            for (var k = 0; k < item.cells.length; k++) {
+              g[r + item.cells[k].r][c + item.cells[k].c] = { num: item.origNum, color: item.color };
+            }
+            collect(idx + 1, usedCount + 1, filled + item.cells.length);
+            for (var k = 0; k < item.cells.length; k++) {
+              g[r + item.cells[k].r][c + item.cells[k].c] = null;
             }
           }
-          if (cnt < 3) return true;
         }
       }
-    }
-    return false;
-  }
-
-  var g = [];
-  for (var r = 0; r < 6; r++) g.push([null, null, null, null, null, null]);
-  var validPartials = [];
-  var searchSteps = 0;
-
-  // 收集各種不同填滿格數（且沒有 1~2 格碎洞）的合法殘局
-  function searchPartial(idx, filled) {
-    if (searchSteps++ > 35000 || validPartials.length >= 120) return;
-    if (idx >= items.length) {
-      if (filled > 0 && !hasTinyHole(g)) {
-        var copy = [];
-        for (var r = 0; r < 6; r++) copy.push(g[r].slice());
-        validPartials.push({ filled: filled, board: copy });
-      }
-      return;
-    }
-    var item = items[idx];
-    for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 6; c++) {
-        var ok = true;
-        for (var k = 0; k < item.cells.length; k++) {
-          var nr = r + item.cells[k].r, nc = c + item.cells[k].c;
-          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc] !== null) { ok = false; break; }
-        }
-        if (ok) {
-          for (var k = 0; k < item.cells.length; k++) {
-            g[r + item.cells[k].r][c + item.cells[k].c] = { num: item.origNum, color: item.color };
-          }
-          searchPartial(idx + 1, filled + item.cells.length);
-          for (var k = 0; k < item.cells.length; k++) {
-            g[r + item.cells[k].r][c + item.cells[k].c] = null;
-          }
-        }
+      if (!item.must && (items.length - idx - 1) >= (maxKeep - usedCount)) {
+        collect(idx + 1, usedCount, filled);
       }
     }
-    if (!item.must) searchPartial(idx + 1, filled);
-  }
 
-  searchPartial(0, 0);
-  if (validPartials.length === 0) return null;
+    collect(0, 0, 0);
+    if (candidates.length === 0) continue;
 
-  // 依照「塞入現有方塊最多格數」由高到低排序，優先嘗試補最少塊的方案
-  validPartials.sort(function(a, b) { return b.filled - a.filled; });
-
-  function fillHoles(board, addedList) {
-    if (hasTinyHole(board)) return null;
-    var firstR = -1, firstC = -1;
-    for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 6; c++) {
-        if (board[r][c] === null) { firstR = r; firstC = c; break; }
-      }
-      if (firstR !== -1) break;
-    }
-    if (firstR === -1) return addedList;
-
-    for (var s = 0; s < ALL_SHAPES.length; s++) {
-      var shape = ALL_SHAPES[s];
-      for (var anchor = 0; anchor < shape.cells.length; anchor++) {
-        var baseR = firstR - shape.cells[anchor].r;
-        var baseC = firstC - shape.cells[anchor].c;
-        var ok = true;
-        for (var k = 0; k < shape.cells.length; k++) {
-          var nr = baseR + shape.cells[k].r, nc = baseC + shape.cells[k].c;
-          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || board[nr][nc] !== null) { ok = false; break; }
+    var fillSteps = 0;
+    function fillHoles(board, addedList) {
+      if (fillSteps++ > 8000) return null;
+      var firstR = -1, firstC = -1;
+      for (var r = 0; r < 6; r++) {
+        for (var c = 0; c < 6; c++) {
+          if (board[r][c] === null) { firstR = r; firstC = c; break; }
         }
-        if (ok) {
-          var tag = '補' + (addedList.length + 1);
+        if (firstR !== -1) break;
+      }
+      if (firstR === -1) return addedList;
+
+      for (var s = 0; s < ALL_SHAPES.length; s++) {
+        var shape = ALL_SHAPES[s];
+        for (var anchor = 0; anchor < shape.cells.length; anchor++) {
+          var baseR = firstR - shape.cells[anchor].r;
+          var baseC = firstC - shape.cells[anchor].c;
+          var ok = true;
           for (var k = 0; k < shape.cells.length; k++) {
-            board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = {
-              num: tag,
-              color: 'rgba(245, 158, 11, 0.35); border: 2px dashed #fbbf24'
-            };
+            var nr = baseR + shape.cells[k].r, nc = baseC + shape.cells[k].c;
+            if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || board[nr][nc] !== null) { ok = false; break; }
           }
-          var res = fillHoles(board, addedList.concat([shape.name]));
-          if (res) return res;
-          for (var k = 0; k < shape.cells.length; k++) {
-            board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = null;
+          if (ok) {
+            var tag = '補' + (addedList.length + 1);
+            for (var k = 0; k < shape.cells.length; k++) {
+              board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = {
+                num: tag,
+                color: 'rgba(245, 158, 11, 0.35); border: 2px dashed #fbbf24'
+              };
+            }
+            var res = fillHoles(board, addedList.concat([shape.name]));
+            if (res) return res;
+            for (var k = 0; k < shape.cells.length; k++) {
+              board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = null;
+            }
           }
         }
       }
+      return null;
     }
-    return null;
-  }
 
-  for (var i = 0; i < validPartials.length; i++) {
-    var cand = validPartials[i].board;
-    var missing = fillHoles(cand, []);
-    if (missing) {
-      var counts = {};
-      missing.forEach(function(n) { counts[n] = (counts[n] || 0) + 1; });
-      var summary = Object.keys(counts).map(function(k) {
-        return '【' + k + ' ×' + counts[k] + '】';
-      }).join('、');
-      return { grid: cand, missingSummary: summary };
+    for (var i = 0; i < candidates.length; i++) {
+      fillSteps = 0;
+      var copyGrid = [];
+      for (var r = 0; r < 6; r++) copyGrid.push(candidates[i][r].slice());
+      var missing = fillHoles(copyGrid, []);
+      if (missing) {
+        var counts = {};
+        missing.forEach(function(n) { counts[n] = (counts[n] || 0) + 1; });
+        var summary = Object.keys(counts).map(function(k) {
+          return '【' + k + ' ×' + counts[k] + '】';
+        }).join('、');
+        return { grid: copyGrid, missingSummary: summary };
+      }
+    }
+
+    if (maxKeep >= 8) {
+      return {
+        grid: candidates[0],
+        missingSummary: '已優先塞入最多現有方塊（共 ' + maxKeep + ' 件），剩餘空格形狀不規則，建議微調 1 件方塊朝向即可全滿！'
+      };
     }
   }
   return null;
 }
+
 
 /* === 全網頁全局字體大小控制與永久記憶（頂部導覽列置中版） === */
 (function initGlobalFontSize() {
@@ -3002,6 +2986,85 @@ function findBestWithMissingShapes(items) {
     var s = Math.floor(rem / 1000);
     info.textContent = '距達標 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }, 1000);
+})();
+
+/* === 全站防盜複製、鎖右鍵、禁用檢視原始碼與開發者快捷鍵 === */
+(function initAntiCopyProtect() {
+  // 1. 鎖定滑鼠右鍵選單
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    return false;
+  });
+
+  // 2. 禁止文字反白選取與拖曳（保留輸入框與下拉選單可正常操作）
+  var style = document.createElement('style');
+  style.textContent = 'body { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; } input, textarea, select { -webkit-user-select: text !important; user-select: text !important; }';
+  document.head.appendChild(style);
+
+  document.addEventListener('selectstart', function(e) {
+    var tag = e.target.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener('dragstart', function(e) {
+    e.preventDefault();
+  });
+
+  // 3. 封鎖 F12、Ctrl+Shift+I/J/C（開發者工具）、Ctrl+U（檢視原始碼）、Ctrl+S（另存網頁）、Ctrl+C（複製）
+  document.addEventListener('keydown', function(e) {
+    var tag = e.target.tagName;
+    var isInput = (tag === 'INPUT' || tag === 'TEXTAREA');
+    var key = e.key ? e.key.toUpperCase() : '';
+
+    if (e.key === 'F12' || e.keyCode === 123) {
+      e.preventDefault();
+      return false;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (key === 'I' || key === 'J' || key === 'C')) {
+      e.preventDefault();
+      return false;
+    }
+    if ((e.ctrlKey || e.metaKey) && (key === 'U' || key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+    if ((e.ctrlKey || e.metaKey) && key === 'C' && !isInput) {
+      e.preventDefault();
+      return false;
+    }
+  });
+})();
+
+/* === 黃金梅利號｜Donny 專屬浮水印 ＆ 網域綁定防盜 === */
+(function initOwnerWatermarkAndLock() {
+  var _0x9a1 = window.location.hostname;
+  if (_0x9a1 && _0x9a1 !== 'wengdonny.github.io' && _0x9a1 !== 'localhost' && _0x9a1 !== '127.0.0.1') {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#fbbf24;font-size:1.2rem;">⚠️ 未經授權的盜用網站<br>正版攻略工具僅限【黃金梅利號｜Donny】官方網址使用</div>';
+    return;
+  }
+
+  var _0x4b2 = document.createElement('canvas');
+  _0x4b2.width = 280;
+  _0x4b2.height = 160;
+  var _0x7c3 = _0x4b2.getContext('2d');
+  _0x7c3.rotate(-22 * Math.PI / 180);
+  _0x7c3.font = 'bold 14px sans-serif';
+  _0x7c3.fillStyle = 'rgba(251, 191, 36, 0.065)';
+  _0x7c3.fillText('⚓ 黃金梅利號｜Created by Donny', -20, 110);
+
+  var _0x8d4 = document.createElement('div');
+  _0x8d4.id = 'merry_wm_layer';
+  _0x8d4.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;background-image:url(' + _0x4b2.toDataURL('image/png') + ');background-repeat:repeat;';
+  document.body.appendChild(_0x8d4);
+
+  // 防止他人透過開發者工具刪除浮水印圖層
+  setInterval(function() {
+    if (!document.getElementById('merry_wm_layer')) {
+      document.body.appendChild(_0x8d4);
+    }
+  }, 2000);
 })();
 
 
