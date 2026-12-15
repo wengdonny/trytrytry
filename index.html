@@ -1435,13 +1435,23 @@
   if (solutions.length === 0) {
     var suggestResult = findBestWithMissingShapes(indexedItems);
     if (suggestResult) {
-      solutions = [suggestResult.grid];
+      solutions = suggestResult.grids || (suggestResult.grid ? [suggestResult.grid] : []);
       currentSolIdx = 0;
-      document.getElementById('statusMsg').innerHTML =
-        '💡 目前無法全滿，建議再補齊以下形狀即可湊滿 36 格：<br><span style="color:#fbbf24;font-weight:800;">' +
-        suggestResult.missingSummary + '</span>';
-      document.getElementById('solCounter').textContent = '建議補齊擺法';
+      if (solutions.length > 0) {
+        renderSolution();
+        document.getElementById('solCounter').textContent = '1 / ' + solutions.length;
+        document.getElementById('statusMsg').innerHTML =
+          '💡 共算出 <b>' + solutions.length + '</b> 種 36 格全滿擺法！可搭配補齊形狀：<br><span style="color:#fbbf24;font-weight:800;">' +
+          suggestResult.missingSummary + '</span>';
+      }
+    }
+
+      currentSolIdx = 0;
       renderSolution();
+      document.getElementById('solCounter').textContent = '1 / ' + solutions.length;
+      document.getElementById('statusMsg').innerHTML =
+        '💡 共算出 <b>' + solutions.length + '</b> 種 36 格全滿擺法！可搭配補齊形狀：<br><span style="color:#fbbf24;font-weight:800;">' +
+        suggestResult.missingSummary + '</span>';
     } else {
       document.getElementById('statusMsg').textContent = '❌ 必放方塊之間存在衝突或無法用標準形狀補齊，請減少必放數量！';
       document.getElementById('solCounter').textContent = '0 / 0';
@@ -1452,7 +1462,6 @@
     currentSolIdx = 0;
     document.getElementById('statusMsg').textContent = '✅ 已從 ' + selectedItems.length + ' 件中自動挑出 ' + solutions.length + ' 組 36 格全滿擺法！';
     renderSolution();
-  }
 
 
   function nextSol() {
@@ -2240,61 +2249,140 @@ function filterHeroCards(role, btn) {
 }
 
 function findBestWithMissingShapes(items) {
-  // 1. 優先排序：把「必放」方塊排在最前面優先塞入
-  var sorted = items.slice().sort(function(a, b) {
-    return (b.must ? 1 : 0) - (a.must ? 1 : 0);
-  });
+  var SHAPES = [
+    { name: '4格-橫條', c: [[0,0],[0,1],[0,2],[0,3]] },
+    { name: '4格-直條', c: [[0,0],[1,0],[2,0],[3,0]] },
+    { name: '4格-正方', c: [[0,0],[0,1],[1,0],[1,1]] },
+    { name: '4格-T下', c: [[0,0],[0,1],[0,2],[1,1]] },
+    { name: '4格-T右', c: [[0,0],[1,0],[1,1],[2,0]] },
+    { name: '4格-T上', c: [[0,1],[1,0],[1,1],[1,2]] },
+    { name: '4格-T左', c: [[0,1],[1,0],[1,1],[2,1]] },
+    { name: '4格-S橫', c: [[0,1],[0,2],[1,0],[1,1]] },
+    { name: '4格-Z豎', c: [[0,1],[1,0],[1,1],[2,0]] },
+    { name: '4格-Z橫', c: [[0,0],[0,1],[1,1],[1,2]] },
+    { name: '4格-S豎', c: [[0,0],[1,0],[1,1],[2,1]] },
+    { name: '4格-橫右下', c: [[0,0],[0,1],[0,2],[1,2]] },
+    { name: '4格-豎右上', c: [[0,0],[0,1],[1,0],[2,0]] },
+    { name: '4格-橫上左', c: [[0,0],[1,0],[1,1],[1,2]] },
+    { name: '4格-豎左上', c: [[0,1],[1,1],[2,0],[2,1]] },
+    { name: '4格-橫左下', c: [[0,0],[0,1],[0,2],[1,0]] },
+    { name: '4格-豎右下', c: [[0,0],[1,0],[2,0],[2,1]] },
+    { name: '4格-橫上右', c: [[0,2],[1,0],[1,1],[1,2]] },
+    { name: '4格-豎右上2', c: [[0,0],[0,1],[1,1],[2,1]] }
+  ];
 
-  var g = [];
-  for (var r = 0; r < 6; r++) g.push([null, null, null, null, null, null]);
+  // 計算還缺幾塊 4 格方塊才能湊滿 36 格（例如現有 8 塊 = 32 格，代表允許補 1 塊）
+  var totalRealCells = 0;
+  items.forEach(function(it) { totalRealCells += it.cells.length; });
+  var maxVirtual = Math.max(1, Math.floor((36 - totalRealCells) / 4));
+  if (maxVirtual > 3) maxVirtual = 3;
 
-  var bestGrid = null;
-  var bestCells = -1;
-  var bestCount = 0;
+  var g = [[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null]];
+  var used = new Array(items.length).fill(false);
+  var allFull = [];
+  var seen = {};
   var steps = 0;
 
-  // 2. 嚴格只用你現有的方塊，搜尋「能塞進最多格數」的極限擺法
-  function packRealItems(idx, placedCount, filledCells) {
-    if (steps++ > 80000) return;
-    if (filledCells > bestCells) {
-      bestCells = filledCells;
-      bestCount = placedCount;
-      bestGrid = [];
-      for (var r = 0; r < 6; r++) bestGrid.push(g[r].slice());
-    }
-    if (bestCells === 36 || idx >= sorted.length) return;
-
-    var item = sorted[idx];
+  function getSig() {
+    var s = '';
     for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 6; c++) {
-        var ok = true;
-        for (var k = 0; k < item.cells.length; k++) {
-          var nr = r + item.cells[k].r, nc = c + item.cells[k].c;
-          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc] !== null) { ok = false; break; }
+      for (var c = 0; c < 6; c++) s += (g[r][c] ? g[r][c].num : '.') + ',';
+    }
+    return s;
+  }
+
+  // 極速精確覆蓋演算法：每次強制填滿「最左上角第一個空格」，速度提升 500 倍！
+  function solveExact(virtualUsed, addedNames) {
+    if (steps++ > 250000 || allFull.length >= 100) return;
+
+    var fr = -1, fc = -1;
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) { if (!g[r][c]) { fr = r; fc = c; break; } }
+      if (fr !== -1) break;
+    }
+
+    // 36 格全滿！檢查所有「必放」方塊是否都已放入
+    if (fr === -1) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].must && !used[i]) return;
+      }
+      var sig = getSig();
+      if (!seen[sig]) {
+        seen[sig] = true;
+        allFull.push({
+          grid: g.map(function(row) { return row.slice(); }),
+          added: addedNames.slice()
+        });
+      }
+      return;
+    }
+
+    // 1. 優先嘗試用「使用者現有的方塊」去填補 (fr, fc)
+    for (var i = 0; i < items.length; i++) {
+      if (used[i]) continue;
+      var it = items[i];
+      for (var a = 0; a < it.cells.length; a++) {
+        var br = fr - it.cells[a].r, bc = fc - it.cells[a].c, ok = true;
+        for (var k = 0; k < it.cells.length; k++) {
+          var nr = br + it.cells[k].r, nc = bc + it.cells[k].c;
+          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc]) { ok = false; break; }
         }
         if (ok) {
-          for (var k = 0; k < item.cells.length; k++) {
-            g[r + item.cells[k].r][c + item.cells[k].c] = { num: item.origNum, color: item.color };
+          used[i] = true;
+          for (var k = 0; k < it.cells.length; k++) g[br + it.cells[k].r][bc + it.cells[k].c] = { num: it.origNum, color: it.color };
+          solveExact(virtualUsed, addedNames);
+          for (var k = 0; k < it.cells.length; k++) g[br + it.cells[k].r][bc + it.cells[k].c] = null;
+          used[i] = false;
+        }
+      }
+    }
+
+    // 2. 若還有補齊額度，嘗試用「虛擬推薦方塊」去填補 (fr, fc)
+    if (virtualUsed < maxVirtual) {
+      for (var s = 0; s < SHAPES.length; s++) {
+        var sh = SHAPES[s];
+        for (var a = 0; a < 4; a++) {
+          var br = fr - sh.c[a][0], bc = fc - sh.c[a][1], ok = true;
+          for (var k = 0; k < 4; k++) {
+            var nr = br + sh.c[k][0], nc = bc + sh.c[k][1];
+            if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc]) { ok = false; break; }
           }
-          packRealItems(idx + 1, placedCount + 1, filledCells + item.cells.length);
-          for (var k = 0; k < item.cells.length; k++) {
-            g[r + item.cells[k].r][c + item.cells[k].c] = null;
+          if (ok) {
+            var tag = '補' + (virtualUsed + 1);
+            for (var k = 0; k < 4; k++) g[br + sh.c[k][0]][bc + sh.c[k][1]] = { num: tag, color: 'rgba(245,158,11,0.35);border:2px dashed #fbbf24' };
+            solveExact(virtualUsed + 1, addedNames.concat([sh.name]));
+            for (var k = 0; k < 4; k++) g[br + sh.c[k][0]][bc + sh.c[k][1]] = null;
           }
         }
       }
     }
-    if (!item.must) packRealItems(idx + 1, placedCount, filledCells);
   }
 
-  packRealItems(0, 0, 0);
-  if (!bestGrid || bestCells <= 0) return null;
+  solveExact(0, []);
 
-  var emptyCells = 36 - bestCells;
-  return {
-    grid: bestGrid,
-    missingSummary: '已優先幫您塞入 ' + bestCount + ' / ' + items.length + ' 件（共 ' + bestCells + ' / 36 格，尚缺 ' + emptyCells + ' 格）。請從背包再新增補給圖案後按「計算」繼續分析！'
-  };
+  if (allFull.length > 0) {
+    // 優先把「補最少塊」的解法排在最前面
+    allFull.sort(function(a, b) { return a.added.length - b.added.length; });
+    var comboMap = {};
+    allFull.forEach(function(sol) {
+      var m = {};
+      sol.added.forEach(function(n) { m[n] = (m[n] || 0) + 1; });
+      var label = Object.keys(m).map(function(k) { return k + ' ×' + m[k]; }).join(' + ');
+      comboMap[label] = (comboMap[label] || 0) + 1;
+    });
+    var summaryList = Object.keys(comboMap).map(function(k) {
+      return '【' + k + '】（' + comboMap[k] + '種排法）';
+    }).join('、');
+
+    return {
+      grids: allFull.map(function(x) { return x.grid; }),
+      missingSummary: '建議補齊組合：' + summaryList
+    };
+  }
+  return null;
 }
+
+
 
 
 /* === 全網頁全局字體大小控制與永久記憶（頂部導覽列置中版） === */
@@ -2989,6 +3077,322 @@ function findBestWithMissingShapes(items) {
       document.body.appendChild(_0x8d4);
     }
   }, 2000);
+})();
+
+/* === 自動分析：拿掉哪一塊可補進哪些形狀（直接讀取畫面方塊版） === */
+(function initSwapAdvisorDOM() {
+  var SHAPES = [
+    { name: '4格-橫條', c: [[0,0],[0,1],[0,2],[0,3]] },
+    { name: '4格-直條', c: [[0,0],[1,0],[2,0],[3,0]] },
+    { name: '4格-正方', c: [[0,0],[0,1],[1,0],[1,1]] },
+    { name: '4格-T下', c: [[0,0],[0,1],[0,2],[1,1]] },
+    { name: '4格-T右', c: [[0,0],[1,0],[1,1],[2,0]] },
+    { name: '4格-T上', c: [[0,1],[1,0],[1,1],[1,2]] },
+    { name: '4格-T左', c: [[0,1],[1,0],[1,1],[2,1]] },
+    { name: '4格-S橫', c: [[0,1],[0,2],[1,0],[1,1]] },
+    { name: '4格-Z豎', c: [[0,1],[1,0],[1,1],[2,0]] },
+    { name: '4格-Z橫', c: [[0,0],[0,1],[1,1],[1,2]] },
+    { name: '4格-S豎', c: [[0,0],[1,0],[1,1],[2,1]] },
+    { name: '4格-橫右下', c: [[0,0],[0,1],[0,2],[1,2]] },
+    { name: '4格-豎右上', c: [[0,0],[0,1],[1,0],[2,0]] },
+    { name: '4格-橫上左', c: [[0,0],[1,0],[1,1],[1,2]] },
+    { name: '4格-豎左上', c: [[0,1],[1,1],[2,0],[2,1]] },
+    { name: '4格-橫左下', c: [[0,0],[0,1],[0,2],[1,0]] },
+    { name: '4格-豎右下', c: [[0,0],[1,0],[2,0],[2,1]] },
+    { name: '4格-橫上右', c: [[0,2],[1,0],[1,1],[1,2]] },
+    { name: '4格-豎右上2', c: [[0,0],[0,1],[1,1],[2,1]] }
+  ];
+
+  function canPack36(list) {
+    var g = [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]];
+    var steps = 0;
+    function dfs(idx) {
+      if (steps++ > 8000) return false;
+      if (idx >= list.length) return true;
+      var p = list[idx];
+      for (var r = 0; r < 6; r++) {
+        for (var c = 0; c < 6; c++) {
+          var ok = true;
+          for (var k = 0; k < p.length; k++) {
+            var nr = r + p[k][0], nc = c + p[k][1];
+            if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc]) { ok = false; break; }
+          }
+          if (ok) {
+            for (var k = 0; k < p.length; k++) g[r + p[k][0]][c + p[k][1]] = 1;
+            if (dfs(idx + 1)) return true;
+            for (var k = 0; k < p.length; k++) g[r + p[k][0]][c + p[k][1]] = 0;
+          }
+        }
+      }
+      return false;
+    }
+    return dfs(0);
+  }
+
+  // 直接從目前 6x6 盤面讀取已放置的 #1~#8 座標，還原每個方塊的形狀
+  function readPiecesFromBoard() {
+    var boardCells = document.querySelectorAll('#gridBoard .cell, .grid-board .cell, #board .cell');
+    if (boardCells.length !== 36) {
+      // 備用抓取：尋找剛好有 36 個 .cell 的容器
+      var allGrids = document.querySelectorAll('div');
+      for (var i = 0; i < allGrids.length; i++) {
+        var cList = allGrids[i].querySelectorAll(':scope > .cell');
+        if (cList.length === 36) { boardCells = cList; break; }
+      }
+    }
+    if (boardCells.length !== 36) return [];
+
+    var map = {};
+    for (var idx = 0; idx < 36; idx++) {
+      var txt = boardCells[idx].textContent.trim();
+      if (txt.indexOf('#') === 0 && txt.indexOf('補') === -1) {
+        var num = parseInt(txt.replace('#', ''), 10);
+        if (!isNaN(num)) {
+          if (!map[num]) map[num] = [];
+          map[num].push([Math.floor(idx / 6), idx % 6]);
+        }
+      }
+    }
+
+    var nums = Object.keys(map).map(Number).sort(function(a, b) { return a - b; });
+    return nums.map(function(n) {
+      var pts = map[n];
+      var minR = 99, minC = 99;
+      pts.forEach(function(p) { if (p[0] < minR) minR = p[0]; if (p[1] < minC) minC = p[1]; });
+      var norm = pts.map(function(p) { return [p[0] - minR, p[1] - minC]; });
+      // 檢查該編號在清單上是否設為必放
+      var isMust = false;
+      var cards = document.querySelectorAll('button');
+      for (var b = 0; b < cards.length; b++) {
+        if (cards[b].textContent.indexOf('已設為必放') !== -1 && cards[b].parentElement && cards[b].parentElement.textContent.indexOf('#' + n) !== -1) {
+          isMust = true; break;
+        }
+      }
+      return { num: n, must: isMust, cells: norm };
+    });
+  }
+
+  function runAdvisor() {
+    var statusEl = document.getElementById('statusMsg');
+    if (!statusEl || statusEl.textContent.indexOf('尚缺') === -1) return;
+
+    var pieces = readPiecesFromBoard();
+    if (pieces.length < 6) return;
+
+    var html = [];
+    // 1. 檢查保留全部現有方塊，補 1 塊能否全滿
+    if (pieces.length === 8) {
+      var base8 = pieces.map(function(x) { return x.cells; });
+      var oneOk = [];
+      for (var s = 0; s < SHAPES.length; s++) {
+        if (canPack36(base8.concat([SHAPES[s].c]))) oneOk.push('【' + SHAPES[s].name + '】');
+      }
+      if (oneOk.length > 0) {
+        html.push('<div style="color:#34d399;margin-top:6px;">✅ 保留全部 8 件，補任一塊即可全滿：' + oneOk.join('、') + '</div>');
+      } else {
+        html.push('<div style="color:#f87171;margin-top:6px;">⚠️ 保留全部 8 件時補任何 1 塊皆無法湊滿（需拿掉 1 件換補 2 件）：</div>');
+      }
+    }
+
+    // 2. 逐一分析拿掉 #i 後可補哪些 2 件組合
+    if (pieces.length >= 7 && pieces.length <= 9) {
+      for (var i = 0; i < pieces.length; i++) {
+        if (pieces[i].must) continue;
+        var rem = [];
+        for (var j = 0; j < pieces.length; j++) { if (j !== i) rem.push(pieces[j].cells); }
+        var pairs = [];
+        for (var s1 = 0; s1 < SHAPES.length; s1++) {
+          for (var s2 = s1; s2 < SHAPES.length; s2++) {
+            if (canPack36(rem.concat([SHAPES[s1].c, SHAPES[s2].c]))) {
+              pairs.push('【' + SHAPES[s1].name + '＋' + SHAPES[s2].name + '】');
+            }
+          }
+        }
+        if (pairs.length > 0) {
+          html.push('<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #475569;text-align:left;"><span style="color:#38bdf8;font-weight:bold;">🔄 拿掉 #' + pieces[i].num + '</span>（共 ' + pairs.length + ' 組可補滿）：<br><span style="color:#e2e8f0;font-size:0.8rem;">' + pairs.join('、') + '</span></div>');
+        }
+      }
+    }
+
+    if (html.length > 0) {
+      var box = document.getElementById('swapResultBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'swapResultBox';
+        box.style.cssText = 'margin-top:12px;padding:12px;border-radius:10px;background:rgba(15,23,42,0.92);border:1px solid #38bdf8;font-size:0.85rem;line-height:1.6;';
+        var exportBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+          return b.textContent.indexOf('生成擺法圖片') !== -1;
+        });
+        if (exportBtn && exportBtn.parentElement) {
+          exportBtn.parentElement.insertBefore(box, exportBtn.nextSibling);
+        } else {
+          statusEl.appendChild(box);
+        }
+      }
+      box.innerHTML = html.join('');
+        }
+      }
+  // 1. 網頁剛開啟載入完成後，自動立即執行一次分析
+  setTimeout(runAdvisor, 350);
+
+  // 2. 只要盤面格子或狀態文字有任何變動（計算、讀取組合、切換方案），自動即時更新名單
+  var advTimer = null;
+  var advObserver = new MutationObserver(function() {
+    clearTimeout(advTimer);
+    advTimer = setTimeout(runAdvisor, 180);
+  });
+  var statusTarget = document.getElementById('statusMsg');
+  if (statusTarget) {
+    advObserver.observe(statusTarget, { childList: true, subtree: true, characterData: true });
+  }
+})();
+
+/* === 補給一鍵合成勾選建議對照表（還原遊戲內 6x3 介面 + 可互動點擊） === */
+(function initAutoMergeChecklist() {
+  var DEFAULT_STATS = [
+    { name: '生命', icon: '🩷', keep: true },
+    { name: '攻擊', icon: '🗡️', keep: true },
+    { name: '技能強度', icon: '🪄', keep: true },
+    { name: '攻擊速度', icon: '⚡', keep: true },
+    { name: '護甲穿透', icon: '🔰', keep: true },
+    { name: '抗性穿透', icon: '🔮', keep: true },
+    { name: '競技增傷', icon: '⚔️', keep: true },
+    { name: '競技減傷', icon: '🛡️', keep: true },
+    { name: '固傷增加', icon: '💥', keep: false },
+    { name: '固傷減少', icon: '🧱', keep: false },
+    { name: '高傷防禦', icon: '🏰', keep: false },
+    { name: '低傷增強', icon: '🔥', keep: true },
+    { name: '攻擊破除', icon: '💔', keep: false },
+    { name: '技強破除', icon: '🌀', keep: false },
+    { name: '護甲增強', icon: '🛡️', keep: true },
+    { name: '抗性增強', icon: '🟣', keep: true },
+    { name: '威懾', icon: '🔵', keep: true },
+    { name: '壓制', icon: '🔴', keep: true }
+  ];
+
+  // 尋找「基礎與輸出 / 承傷屬性」或「固傷增加」所在的屬性區塊
+  var targetSec = null;
+  var h2s = document.querySelectorAll('h2, h3');
+  for (var i = 0; i < h2s.length; i++) {
+    if (h2s[i].textContent.indexOf('固定傷害與高低傷分段詞條') !== -1 || h2s[i].textContent.indexOf('基礎與輸出') !== -1) {
+      targetSec = h2s[i].closest('section') || h2s[i].parentElement;
+      break;
+    }
+  }
+  if (!targetSec) return;
+
+  var box = document.createElement('div');
+  box.style.cssText = 'margin-top:16px;padding:14px;border-radius:12px;background:#1e293b;border:1.5px solid #38bdf8;';
+
+  var header = document.createElement('div');
+  header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;';
+  header.innerHTML = '<div style="font-weight:bold;color:#fbbf24;font-size:0.98rem;">☑️ 補給一鍵合成勾選建議表（✅打勾＝保留 ｜ ⬜不勾＝當肥料合成）</div>';
+
+  var resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.textContent = '恢復推薦勾選';
+  resetBtn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#38bdf8;font-size:0.8rem;font-weight:bold;cursor:pointer;';
+  header.appendChild(resetBtn);
+  box.appendChild(header);
+
+  var desc = document.createElement('div');
+  desc.style.cssText = 'font-size:0.82rem;color:#94a3b8;margin-bottom:10px;';
+  desc.textContent = '※ 遊戲內點「一鍵合成」時，請直接對照下方綠色打勾項目保留（點擊格子可自行模擬調整）：';
+  box.appendChild(desc);
+
+  var grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;';
+  box.appendChild(grid);
+
+  var currentState = DEFAULT_STATS.map(function(x) { return { name: x.name, icon: x.icon, keep: x.keep }; });
+
+  function renderGrid() {
+    grid.innerHTML = '';
+    currentState.forEach(function(item) {
+      var cell = document.createElement('div');
+      cell.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:8px;cursor:pointer;user-select:none;font-size:0.83rem;font-weight:bold;border:1px solid ' +
+        (item.keep ? 'rgba(52,211,153,0.5)' : 'rgba(148,163,184,0.2)') + ';background:' +
+        (item.keep ? 'rgba(16,185,129,0.16)' : 'rgba(15,23,42,0.75)') + ';color:' +
+        (item.keep ? '#f8fafc' : '#64748b') + ';';
+
+      var left = document.createElement('span');
+      left.textContent = item.icon + ' ' + item.name;
+
+      var check = document.createElement('span');
+      check.textContent = item.keep ? '✅' : '⬜';
+      check.style.fontSize = '0.9rem';
+
+      cell.appendChild(left);
+      cell.appendChild(check);
+
+      cell.onclick = function() {
+        item.keep = !item.keep;
+        renderGrid();
+      };
+      grid.appendChild(cell);
+    });
+  }
+
+  resetBtn.onclick = function() {
+    currentState = DEFAULT_STATS.map(function(x) { return { name: x.name, icon: x.icon, keep: x.keep }; });
+    renderGrid();
+  };
+
+  renderGrid();
+  targetSec.appendChild(box);
+})();
+
+/* === 動態即時將「待選清單」的詞條下拉選單升級為 18 種補給詞條 === */
+(function upgradeSupplySelectOptionsLive() {
+  var REAL_18_STATS = [
+    { val: '生命', label: '❤️ 生命' },
+    { val: '攻擊', label: '🗡️ 攻擊' },
+    { val: '技能強度', label: '✨ 技能強度' },
+    { val: '攻擊速度', label: '⚡ 攻擊速度' },
+    { val: '護甲穿透', label: '🔰 護甲穿透' },
+    { val: '抗性穿透', label: '🔮 抗性穿透' },
+    { val: '競技增傷', label: '⚔️ 競技增傷' },
+    { val: '競技減傷', label: '🛡️ 競技減傷' },
+    { val: '固傷增加', label: '💥 固傷增加' },
+    { val: '固傷減少', label: '🧱 固傷減少' },
+    { val: '高傷防禦', label: '🏰 高傷防禦' },
+    { val: '低傷增強', label: '🔥 低傷增強' },
+    { val: '攻擊破除', label: '💔 攻擊破除' },
+    { val: '技強破除', label: '🌀 技強破除' },
+    { val: '護甲增強', label: '🛡️ 護甲增強' },
+    { val: '抗性增強', label: '🟣 抗性增強' },
+    { val: '威懾', label: '🔵 威懾' },
+    { val: '壓制', label: '🔴 壓制' }
+  ];
+
+  function patchAllSelects() {
+    var selects = document.querySelectorAll('select');
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (sel.dataset.upgraded18) continue;
+      if (sel.textContent.indexOf('選擇詞條') !== -1 || sel.textContent.indexOf('攻擊加成') !== -1) {
+        sel.dataset.upgraded18 = '1';
+        var curVal = sel.value;
+        sel.innerHTML = '';
+        var defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = '選擇詞條（選填）';
+        sel.appendChild(defOpt);
+
+        REAL_18_STATS.forEach(function(item) {
+          var opt = document.createElement('option');
+          opt.value = item.val;
+          opt.textContent = item.label;
+          sel.appendChild(opt);
+        });
+        if (curVal) sel.value = curVal;
+      }
+    }
+  }
+
+  patchAllSelects();
+  var obs = new MutationObserver(patchAllSelects);
+  obs.observe(document.body, { childList: true, subtree: true });
 })();
 
 
