@@ -2928,6 +2928,82 @@ function findBestWithMissingShapes(items) {
   }, 1000);
 })();
 
+/* === 家園體力達標自動彈窗與提醒外掛 === */
+(function initHomeStaminaAlert() {
+  var h2s = document.querySelectorAll('h2');
+  var host = null;
+  for (var i = 0; i < h2s.length; i++) {
+    if (h2s[i].textContent.indexOf('家園體力回滿倒數器') !== -1) {
+      host = h2s[i].parentElement;
+      break;
+    }
+  }
+  if (!host) return;
+
+  var SKEY = 'merry_home_stam_alert_v1';
+  var st = { target: 200, enabled: true, endTs: 0, alerted: false };
+  try {
+    var saved = JSON.parse(localStorage.getItem(SKEY) || 'null');
+    if (saved) st = Object.assign(st, saved);
+  } catch (e) {}
+  function save() { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) {} }
+
+  var bar = document.createElement('div');
+  bar.style.cssText = 'margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid #334155;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.84rem;color:#e2e8f0;';
+
+  var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = st.enabled;
+  var lbl = document.createElement('label', ''); lbl.style.cssText = 'cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#fbbf24;font-weight:bold;';
+  lbl.appendChild(cb); lbl.appendChild(document.createTextNode('體力恢復到'));
+
+  var inpT = document.createElement('input');
+  inpT.type = 'number'; inpT.min = '1'; inpT.max = '200'; inpT.value = st.target;
+  inpT.style.cssText = 'width:54px;padding:3px 6px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;text-align:center;';
+
+  var info = document.createElement('span');
+  info.style.cssText = 'color:#34d399;font-family:monospace;font-weight:bold;margin-left:auto;';
+
+  bar.appendChild(lbl); bar.appendChild(inpT); bar.appendChild(document.createTextNode('點時跳出提醒')); bar.appendChild(info);
+  host.appendChild(bar);
+
+  function recalc() {
+    var curInp = host.querySelector('input[type="number"]');
+    var cur = curInp ? parseInt(curInp.value, 10) : NaN;
+    var tgt = parseInt(inpT.value, 10) || 200;
+    st.target = tgt;
+    if (!isNaN(cur) && cur >= 0 && cur < tgt) {
+      st.endTs = Date.now() + (tgt - cur) * 4 * 60000;
+      st.alerted = false;
+    } else if (!isNaN(cur) && cur >= tgt) {
+      st.endTs = 0;
+    }
+    save();
+  }
+
+  cb.onchange = function() { st.enabled = cb.checked; save(); };
+  inpT.onchange = recalc;
+  var btns = host.querySelectorAll('button');
+  for (var j = 0; j < btns.length; j++) {
+    if (btns[j].textContent.indexOf('開始計算') !== -1) btns[j].addEventListener('click', recalc);
+    if (btns[j].textContent.indexOf('重置') !== -1) btns[j].addEventListener('click', function() { st.endTs = 0; st.alerted = false; save(); });
+  }
+
+  setInterval(function() {
+    if (!st.enabled || !st.endTs) { info.textContent = st.enabled ? '待設定' : '提醒已關'; return; }
+    var rem = st.endTs - Date.now();
+    if (rem <= 0) {
+      info.textContent = '🔔 已達 ' + st.target + ' 點！';
+      if (!st.alerted) {
+        st.alerted = true;
+        save();
+        alert('⚡ 家園體力通知：體力已恢復到目標 ' + st.target + ' 點囉，快進遊戲消耗避免溢出！');
+      }
+      return;
+    }
+    var s = Math.floor(rem / 1000);
+    info.textContent = '距達標 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+})();
+
 
 </script>
 <!-- 📅 每日官網打卡提醒彈出視窗（原版金色按鈕＋勾選框樣式） -->
