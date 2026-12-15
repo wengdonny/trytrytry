@@ -1,0 +1,2963 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🏴‍☠️ 黃金梅利號｜聯盟戰術工具網</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-border: rgba(255, 255, 255, 0.12);
+      --primary: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 60px 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Noto Sans JP", sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .menu-btn {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      font-size: 1.25rem;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .site-title { font-size: 1.05rem; font-weight: 800; color: var(--gold); }
+    .lang-group { display: flex; gap: 6px; }
+    .lang-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .lang-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 200;
+    }
+    .drawer-overlay.open { display: block; }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -280px;
+      width: 265px;
+      height: 100%;
+      background: #0f172a;
+      border-right: 1px solid var(--card-border);
+      z-index: 201;
+      padding: 16px;
+      transition: left 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-drawer.open { left: 0; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: var(--gold);
+    }
+    .side-drawer button.nav-btn {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .side-drawer button.nav-btn.primary {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(245, 158, 11, 0.12));
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: bold;
+    }
+    main { max-width: 780px; margin: 0 auto; padding: 12px; position: relative; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    section h2 {
+      margin: 0 0 10px 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; color: #fff; }
+    button.danger { background: rgba(220, 38, 38, 0.2); border-color: #ef4444; color: #fca5a5; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+    .stat-box {
+      background: rgba(11, 17, 32, 0.75);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .countdown-num { font-size: 1.45rem; font-weight: 800; font-family: monospace; color: #fff; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { border: 1px solid rgba(255, 255, 255, 0.1); padding: 8px; text-align: left; }
+    th { background: rgba(255, 255, 255, 0.06); color: var(--gold); }
+    tr.today-row { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; font-weight: bold; }
+    .shape-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .shape-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .shape-card:active { transform: scale(0.96); border-color: var(--primary); }
+    .mini-grid { display: grid; grid-template-columns: repeat(4, 10px); grid-template-rows: repeat(4, 10px); gap: 2px; }
+    .mini-cell { width: 10px; height: 10px; background: #1e293b; border-radius: 2px; }
+    .mini-cell.on { background: #38bdf8; }
+    .shape-name { font-size: 0.74rem; color: #cbd5e1; }
+    .selected-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 36px;
+      background: #0b1120;
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .selected-list { display: flex; flex-direction: column; gap: 8px; min-height: 40px; background: #0b1120; border: 1px dashed #334155; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+    .sel-card { background: #131c31; border: 1px solid #334155; border-radius: 10px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; }
+    .sel-card.must-keep { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3); }
+    .sel-left { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 48px; }
+    .sel-num { font-size: 0.85rem; font-weight: 800; color: #cbd5e1; }
+    .sel-right { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .sel-select { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    .sel-actions { display: flex; gap: 6px; }
+    .btn-must { flex: 1; background: #1e293b; border: 1px solid #475569; color: #cbd5e1; padding: 5px 8px; border-radius: 6px; font-size: 0.82rem; }
+    .btn-must.active { background: rgba(251, 191, 36, 0.2); border-color: #fbbf24; color: #fbbf24; }
+    .btn-del { background: rgba(220, 38, 38, 0.2); border: 1px solid #ef4444; color: #fca5a5; padding: 5px 10px; border-radius: 6px; font-size: 0.82rem; }
+
+    .board-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, 46px);
+      grid-template-rows: repeat(6, 46px);
+      gap: 4px;
+      background: #090d16;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+    .cell {
+      width: 46px;
+      height: 46px;
+      background: #1e293b;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.35);
+    }
+    .nav-bar { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+    .status-msg { text-align: center; font-size: 0.88rem; color: var(--gold); margin-top: 8px; font-weight: bold; }
+    #imgWrapper {
+      display: none;
+      position: relative;
+      overflow: auto;
+      max-height: 320px;
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 8px;
+    }
+    #previewImg { max-width: 100%; display: block; margin: 0 auto; transform-origin: top center; }
+    .zoom-bar { align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; color: var(--primary); margin-top: 6px; }
+    .watermark-layer {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      overflow: hidden;
+      opacity: 0.075;
+      user-select: none;
+    }
+
+  </style>
+</head>
+<body>
+<!-- 📅 每日官網打卡提醒彈出視窗（原版金色按鈕＋勾選框樣式） -->
+<div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; box-shadow:0 12px 32px rgba(0,0,0,0.7); text-align:center;">
+    <h3 style="margin:0 0 12px 0; color:#fbbf24; font-size:1.15rem; display:flex; align-items:center; justify-content:center; gap:6px;">
+      <span>📅</span>
+      <span class="lang-zh">每日官網打卡提醒</span>
+      <span class="lang-ja" style="display:none;">毎日公式サイト打卡通知</span>
+    </h3>
+    <p style="margin:0 0 16px 0; font-size:0.88rem; color:#e2e8f0; line-height:1.6;">
+      <span class="lang-zh">今天還沒領取官網每日打卡獎勵嗎？（官網打卡為台灣 00:00 重置，點擊下方按鈕前往打卡！）</span>
+      <span class="lang-ja" style="display:none;">本日の公式サイト打卡報酬は受け取りましたか？（台湾 00:00 リセット、下のボタンから移動！）</span>
+    </p>
+    <a href="https://www.gamermall.net/global/flot/recharge" target="_blank" rel="noopener" style="display:block; background:#f59e0b; color:#0b1120; text-decoration:none; font-weight:800; padding:11px 14px; border-radius:10px; font-size:0.96rem; margin-bottom:14px;">
+      <span class="lang-zh">前往官網每日打卡 ↗</span>
+      <span class="lang-ja" style="display:none;">公式サイトへ移動して打卡 ↗</span>
+    </a>
+    <label style="cursor:pointer; display:inline-flex; align-items:center; gap:7px; font-size:0.86rem; color:#e2e8f0; margin-bottom:14px;">
+      <input type="checkbox" id="modalCheckinNoRemind" style="width:16px; height:16px; accent-color:#fbbf24;">
+      <span class="lang-zh">今日已打卡，今日不再提醒</span>
+      <span class="lang-ja" style="display:none;">本日打卡済み（今日は再表示しない）</span>
+    </label>
+    <div>
+      <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; border:1px solid #475569; color:#f8fafc; padding:9px 12px; border-radius:10px; font-size:0.9rem; font-weight:bold;">
+        <span class="lang-zh">關閉視窗</span>
+        <span class="lang-ja" style="display:none;">閉じる</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="watermarkLayer" class="watermark-layer"></div>
+
+<header>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <button type="button" class="menu-btn" onclick="toggleSideMenu(true)" aria-label="Menu">☰</button>
+    <div class="site-title">⚓ 黃金梅利號</div>
+  </div>
+  <div class="lang-group">
+    <button type="button" id="btnLangZh" class="lang-btn active" onclick="setLanguage('zh')">繁體中文</button>
+    <button type="button" id="btnLangJa" class="lang-btn" onclick="setLanguage('ja')">日本語</button>
+  </div>
+</header>
+
+<div id="drawerOverlay" class="drawer-overlay" onclick="toggleSideMenu(false)"></div>
+<aside id="sideDrawer" class="side-drawer">
+  <div class="drawer-header">
+    <span><span class="lang-zh">🧭 工具導覽選單</span><span class="lang-ja" style="display:none;">🧭 ツールメニュー</span></span>
+    <button type="button" onclick="toggleSideMenu(false)" style="background:none;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer;">✕</button>
+  </div>
+  <button type="button" id="navItemHome" class="nav-btn primary" onclick="selectDrawerPage('home')" style="text-align:left; padding:11px 12px; font-size:0.95rem;">
+    <span class="lang-zh">🏠 重要倒數 ＆ 挖礦衝刺提醒</span><span class="lang-ja" style="display:none;">🏠 重要カウントダウン ＆ 採掘計算</span>
+  </button>
+  <button type="button" id="navItemSupply" class="nav-btn" onclick="selectDrawerPage('supply')" style="text-align:left; padding:11px 12px; font-size:0.95rem;">
+    <span class="lang-zh">🧩 6×6 補給自動排列</span><span class="lang-ja" style="display:none;">🧩 6×6 補給自動配置</span>
+  </button>
+  <button type="button" id="navItemGuides" class="nav-btn" onclick="selectDrawerPage('guides')" style="text-align:left; padding:11px 12px; font-size:0.95rem;">
+    <span class="lang-zh">📖 全攻略圖鑑（配裝/升星/S4）</span><span class="lang-ja" style="display:none;">📖 攻略図鑑（装備/星上げ/S4）</span>
+  </button>
+</aside>
+
+<main>
+  <!-- ================= 第一頁（預設首頁）：重要倒數與挖礦衝刺計算機 ================= -->
+  <div id="pageHome">
+    <!-- 🎯 每日官網打卡簽到提醒（台灣時間 00:00 重置） -->
+    <section style="border-color: rgba(52, 211, 153, 0.55); background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.9));">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <h2 style="color: #6ee7b7; margin:0 0 4px 0;">
+            <span class="lang-zh">🎯 每日官網打卡簽到提醒（台灣 00:00 重置）</span>
+            <span class="lang-ja" style="display:none;">🎯 毎日公式サイトログイン打卡（台湾 00:00 リセット）</span>
+          </h2>
+          <div style="font-size:0.84rem; color:#cbd5e1;">
+            <span class="lang-zh">距離今日打卡重置還剩：<b id="checkinResetCountdown" style="color:#fbbf24; font-family:monospace; font-size:0.95rem;">--:--:--</b></span>
+            <span class="lang-ja" style="display:none;">本日の打卡リセットまで：<b id="checkinResetCountdownJa" style="color:#fbbf24; font-family:monospace; font-size:0.95rem;">--:--:--</b></span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="cursor:pointer; display:flex; align-items:center; gap:5px; background:#0f172a; border:1px solid #334155; padding:6px 10px; border-radius:8px; font-size:0.84rem; color:#6ee7b7; font-weight:bold;">
+            <input type="checkbox" id="dailyCheckinDone" onchange="toggleDailyCheckin(this.checked)" style="width:16px; height:16px; accent-color:#10b981;">
+            <span class="lang-zh">今日已打卡</span>
+            <span class="lang-ja" style="display:none;">本日打卡済</span>
+          </label>
+          <a href="https://www.gamermall.net/global/flot/recharge" target="_blank" rel="noopener" style="background:#10b981; color:#0f172a; text-decoration:none; font-weight:800; padding:7px 12px; border-radius:8px; font-size:0.85rem; white-space:nowrap;">
+            <span class="lang-zh">前往打卡 ↗</span>
+            <span class="lang-ja" style="display:none;">打卡ページへ ↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 遊戲換日 ＆ 礦區重置倒數 -->
+    <section style="border-color: rgba(56, 189, 248, 0.45);">
+      <div class="grid-2">
+        <div class="stat-box">
+          <div style="font-size:0.86rem; color:#fbbf24; font-weight:bold;">
+            <span class="lang-zh">⏰ 遊戲換日倒數（台灣 23:00 換日）</span>
+            <span class="lang-ja" style="display:none;">⏰ デイリー更新（台湾23:00 / 日本24:00）</span>
+          </div>
+          <div id="dailyResetCountdown" class="countdown-num">--:--:--</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">
+            <span class="lang-zh">🎯 官網打卡為台灣 00:00 重置｜週日 22:59 跨服結算</span>
+            <span class="lang-ja" style="display:none;">🎯 公式ログインは台湾00:00リセット</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.86rem; color:#7dd3fc; font-weight:bold;">
+            <span class="lang-zh">⛏ 礦區重置倒數（每 3 天 23:00）</span>
+            <span class="lang-ja" style="display:none;">⛏ 鉱区リセット（3日ごと 23:00）</span>
+          </div>
+          <div id="mineResetCountdown" class="countdown-num" style="color:#7dd3fc;">--天 --:--:--</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">
+            <span class="lang-zh">每 3 天（72 小時）台灣 23:00 重置一次</span>
+            <span class="lang-ja" style="display:none;">3日（72時間）ごとにリセット</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⚡ 家園體力回滿倒數器（4分/1點，上限200） -->
+    <!-- 2. ⛏ 挖礦次數與最後衝刺計算機（單次 15 分鐘 / 賽季卡 +25 / 最多 3 隊） -->
+    <section style="border-color: rgba(251, 191, 36, 0.5);">
+      <h2 style="color: #fbbf24;">
+        <span class="lang-zh">⛏ 挖礦次數與最後衝刺計算機（單次 15 分鐘・最多 3 隊）</span>
+        <span class="lang-ja" style="display:none;">⛏ 採掘回数＆最終スパート計算機（1回15分・最大3部隊）</span>
+      </h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem;">
+        <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: #ffd166; font-weight: bold;">
+          <input type="checkbox" id="mineSeasonPass" onchange="updateMineCalc()" style="width: 17px; height: 17px; accent-color: #ffd166;">
+          <span class="lang-zh">持有賽季卡（上限 +25 → 125次）</span>
+          <span class="lang-ja" style="display:none;">シーズンパス所持（上限 +25 → 125回）</span>
+        </label>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="lang-zh">已挖次數：</span>
+          <span class="lang-ja" style="display:none;">採掘済：</span>
+          <input type="number" id="mineUsedInput" value="0" min="0" max="125" oninput="updateMineCalc()" style="width: 72px; padding: 5px 6px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; text-align: center; font-weight: bold;">
+          <span id="mineMaxText" style="color: #94a3b8; font-weight: bold;">/ 100</span>
+        </div>
+      </div>
+      <div id="mineCalcResult" style="background: rgba(15, 23, 42, 0.75); padding: 10px 12px; border-radius: 8px; line-height: 1.65; border-left: 4px solid #48bb78; font-size: 0.9rem;"></div>
+    </section>
+
+
+    <section style="border-color: rgba(52, 211, 153, 0.5);">
+      <h2 style="color: #6ee7b7;">
+        <span class="lang-zh">⚡ 家園體力回滿倒數器（4分/1點，上限200）</span>
+        <span class="lang-ja" style="display:none;">⚡ ホームスタミナ通知（4分/1回復・上限200）</span>
+      </h2>
+      <div style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 10px;">
+        <span class="lang-zh">輸入目前體力開始計算回滿時間（每 4 分鐘恢復 1 點，上限 200）：</span>
+        <span class="lang-ja" style="display:none;">現在のスタミナを入力（4分で1回復・上限200）：</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <input type="number" id="curStaminaInput" min="0" max="199" placeholder="輸入目前體力" style="flex: 1; min-width: 120px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 8px 10px; border-radius: 8px; font-size: 0.92rem;" />
+        <button type="button" onclick="startStaminaTimer()" style="background: #10b981; color: #0f172a; font-weight: 800; padding: 8px 14px; border-radius: 8px;">開始計算</button>
+        <button type="button" onclick="resetStaminaTimer()" style="background: #334155; color: #cbd5e1; padding: 8px 12px; border-radius: 8px;">重置</button>
+      </div>
+      <div id="staminaStatusText" style="font-size: 0.9rem; color: #fde68a; display: none; border-top: 1px dashed #334155; padding-top: 8px; margin-top: 10px; font-weight: bold;"></div>
+    </section>
+
+
+    <!-- 3. ⚔ 每日 19:00 城戰提醒卡片 -->
+    <section style="border-color: rgba(252, 129, 129, 0.5);">
+      <h2 style="color: #fc8181;">
+        <span class="lang-zh">⚔ 每日城戰開打倒數（台灣 19:00 準時開戰）</span>
+        <span class="lang-ja" style="display:none;">⚔ 毎日城戦開始まで（台湾 19:00 / 日本 20:00 開戦）</span>
+      </h2>
+      <div id="cityWarCountdown" class="countdown-num">--:--:--</div>
+      <div id="cityWarTip" style="font-size: 0.86rem; color: #fbd38d;"></div>
+    </section>
+
+    <!-- 4. 🏆 12/23 23:00 賽季中期結算提醒卡片 -->
+    <section style="border-color: rgba(246, 224, 94, 0.55); background: linear-gradient(135deg, rgba(214, 158, 46, 0.16), rgba(229, 62, 62, 0.16));">
+      <h2 style="color: #f6e05e;">
+        <span class="lang-zh">🏆 賽季中期結算倒數（12/23 台灣時間 23:00 截止）</span>
+        <span class="lang-ja" style="display:none;">🏆 シーズン中間決算まで（12/23 台湾 23:00 / 日本 24:00 締切）</span>
+      </h2>
+      <div id="midSeasonCountdown" class="countdown-num">--天 --:--:--</div>
+      <div style="font-size: 0.88rem; color: #feb2b2; font-weight: bold;">
+        <span class="lang-zh">⚠️ 務必在 12/23 晚上 23:00 前把所有「科技點數」全部點完，避免結算損失戰力！</span>
+        <span class="lang-ja" style="display:none;">⚠️ 必ず 12/23 23:00（日本24:00）までに全ての「科学技術ポイント」を振り切ってください！</span>
+      </div>
+    </section>
+
+    <!-- 🔥 S4 賽季核心重點＆必做清單 -->
+    <section style="border-color: rgba(251, 191, 36, 0.5);">
+      <h2 style="color: #fbbf24;">
+        <span class="lang-zh">🔥 瘋狂水世界｜S4 賽季核心重點＆必做清單</span>
+        <span class="lang-ja" style="display:none;">🔥 S4シーズン重要ポイント＆必須リスト</span>
+      </h2>
+      <ul style="padding-left:18px; font-size:0.88rem; line-height:1.75; color:#e2e8f0; margin:0;">
+        <li><b>S4 垃圾回收廠＆英雄補給：</b>優先合成主力輸出（法師／戰士核心）對應屬性詞條（攻擊加成、暴擊傷害、技能傷害），多餘低階碎片再進行合成升級。</li>
+        <li><b>主隊 5 人集中投資：</b>前期鑽石與萬能碎片集中培養 5 名核心主力，利用「無損重生」與「海獸繼承」靈活切換 PVE 推圖與 PVP 城戰陣容。</li>
+        <li><b>每日 19:00 城戰調度：</b>開戰前 10 分鐘將高戰力主力隊調往集結點，低戰力副隊負責鋪路或駐防。</li>
+        <li><b>賽季結算死線（12/23 23:00）：</b>中期結算前務必將所有「科技點數」全部點完，避免結算重置損失戰力（註：「賽季代幣」不會到期消失，可保留跨期累積使用）。</li>
+      </ul>
+    </section>
+
+
+    <!-- 5. 每週軍備競賽日曆 -->
+    <section>
+      <h2 style="color: #38bdf8;">
+        <span class="lang-zh">📅 每週軍備競賽日曆（台灣 23:00 準時換日，綠底為今日活動）</span>
+<span class="lang-ja" style="display:none;">🗓️ 週間軍備競争カレンダー（台湾時間 23:00 日替わり、緑色が本日のイベント）</span>
+      </h2>
+      <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:8px;">
+        <span class="lang-zh">※ 週一／四海豚BOSS・週二／五鯊魚BOSS</span>
+        <span class="lang-ja" style="display:none;">※ 月・木：イルカBOSS ／ 火・金：サメBOSS</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th><span class="lang-zh">日期</span><span class="lang-ja" style="display:none;">曜日</span></th>
+            <th><span class="lang-zh">活動主題</span><span class="lang-ja" style="display:none;">テーマ</span></th>
+            <th><span class="lang-zh">今日委任第一順位</span><span class="lang-ja" style="display:none;">委任優先順位</span></th>
+            <th><span class="lang-zh">剩餘時間</span><span class="lang-ja" style="display:none;">残り時間</span></th>
+          </tr>
+        </thead>
+
+        <tbody id="weeklyScheduleBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- ================= 左上角第二頁：遊戲背包截圖對照板 ＆ 6×6 補給自動排列 ================= -->
+  <div id="pageSupply" style="display: none;">
+    <section>
+      <h2>
+        <span class="lang-zh">📷 遊戲背包截圖對照板（免切畫面）</span>
+        <span class="lang-ja" style="display:none;">📷 バッグ画面スクショ参照ボード</span>
+      </h2>
+      <div class="btn-row">
+        <button type="button" class="primary" onclick="document.getElementById('fileInput').click()">＋ 匯入背包截圖</button>
+        <button type="button" onclick="toggleCollapse()">收合 / 展開截圖</button>
+        <button type="button" class="danger" onclick="removeImage()">移除此張</button>
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="handleFile(event)" />
+      </div>
+      <div id="imgNavBar" style="display:none; align-items:center; justify-content:center; gap:12px; margin-bottom:8px; background:#0f172a; padding:6px; border-radius:8px;">
+        <button type="button" onclick="switchImg(-1)">◀ 上一張</button>
+        <span id="imgPageLabel" style="font-size:0.85rem; color:var(--primary); font-weight:bold;">第 1 / 1 張</span>
+        <button type="button" onclick="switchImg(1)">下一張 ▶</button>
+      </div>
+      <div class="zoom-bar" id="zoomBar" style="display:none;">
+        <span>🔍 <span id="zoomLabelTop">100%</span></span>
+        <input type="range" id="zoomSlider" min="50" max="250" value="100" oninput="updateZoom(this.value)" />
+        <span id="zoomLabelBottom">100%</span>
+      </div>
+      <div id="imgWrapper"><img id="previewImg" alt="背包截圖" /></div>
+    </section>
+
+    <section>
+      <h2>
+        <span>
+          <span class="lang-zh">1. 點選新增補給（固定朝向）</span>
+          <span class="lang-ja" style="display:none;">1. 補給ブロック追加（向き固定）</span>
+        </span>
+        <span style="font-size:0.85rem; color:var(--primary);" id="countBadge">已選 0 / 15 件（0 / 36 格）</span>
+      </h2>
+      <div class="shape-grid" id="shapeGrid"></div>
+    </section>
+
+    <section>
+      <h2>
+        <span>
+          <span class="lang-zh">2. 待選清單（點擊方塊可移除）</span>
+          <span class="lang-ja" style="display:none;">2. 選択リスト（タップで削除）</span>
+        </span>
+      </h2>
+      <div class="selected-list" id="selectedList"></div>
+      <div class="btn-row" style="margin-bottom: 8px;">
+        <button type="button" onclick="savePreset(1)" style="flex:1; font-size:0.82rem; background:#1e293b; border:1px solid #38bdf8; color:#38bdf8;">💾 存為組合1</button>
+        <button type="button" onclick="loadPreset(1)" style="flex:1; font-size:0.82rem; background:#0f172a; border:1px solid #334155;">📂 讀組合1</button>
+        <button type="button" onclick="savePreset(2)" style="flex:1; font-size:0.82rem; background:#1e293b; border:1px solid #fbbf24; color:#fbbf24;">💾 存為組合2</button>
+        <button type="button" onclick="loadPreset(2)" style="flex:1; font-size:0.82rem; background:#0f172a; border:1px solid #334155;">📂 讀組合2</button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#0b1120; border:1px solid var(--card-border); border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+        <div id="presetPreviewBox" style="font-size:0.8rem; color:#cbd5e1; display:flex; flex-direction:column; gap:5px;"></div>
+        <button type="button" class="danger" onclick="clearPresets()" style="padding:6px 10px; font-size:0.78rem; white-space:nowrap;">🗑 清除組合</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" style="flex:1" onclick="solveBoard()">⚡ 計算 36 格全滿擺法</button>
+        <button type="button" class="danger" onclick="clearAll()">清空</button>
+      </div>
+      <div class="status-msg" id="statusMsg">請先點選上方補給形狀再按計算</div>
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+        <div class="nav-bar">
+          <button type="button" onclick="prevSol()">◀ 上一組</button>
+          <span id="solCounter">0 / 0</span>
+          <button type="button" onclick="nextSol()">下一組 ▶</button>
+        </div>
+        <button type="button" class="primary" style="margin-top:12px; width:100%;" onclick="exportImage()">🖼 生成擺法圖片（含編號對照表）</button>
+      </div>
+    </section>
+  </div>
+
+
+  <!-- ================= 左上角第三頁：全攻略圖鑑（S4 完整整合原版圖鑑） ================= -->
+  <div id="pageGuides" style="display: none;">
+
+    <!-- 🔍 角色專屬攻略一鍵搜尋器 -->
+    <section style="border-color: rgba(56, 189, 248, 0.55); background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(15, 23, 42, 0.9));">
+      <h2 style="color: #38bdf8; margin-bottom: 8px;">🔍 角色專屬攻略一鍵搜尋（點選下方名字或輸入查詢）</h2>
+      <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+        <input type="text" id="heroGuideSearchInput" placeholder="輸入角色名稱（例如：蘭博、自由鬥士、海森堡...）" oninput="searchHeroGuide(this.value)" style="flex: 1; background: #0b1120; color: #f8fafc; border: 1px solid #38bdf8; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; outline: none;" />
+        <button type="button" class="danger" onclick="clearHeroSearch()" style="padding: 8px 12px; font-size: 0.85rem;">清除</button>
+      </div>
+      
+      <!-- 列出所有可搜尋的角色名稱標籤，點擊直接搜尋 -->
+      <div style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 5px;">📋 圖鑑已收錄角色（點擊直接查看該角色完整攻略）：</div>
+      <div id="heroTagCloud" style="display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;"></div>
+
+      <!-- 搜尋結果顯示區（預設隱藏，有搜尋才展開） -->
+      <div id="heroSearchResultBox" style="display: none; margin-top: 10px; border-top: 1px dashed #38bdf8; padding-top: 10px; font-size: 0.85rem; line-height: 1.65;"></div>
+    </section>
+
+
+    <!-- 🔥 S4 賽季環境、商船排程與海獸養成（原版完整數據） -->
+    <section>
+      <div onclick="toggleGuideCard('guideBodyS4Env', this)" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:8px;">
+        <h2 style="margin:0; font-size:0.98rem;">🔥 S4 賽季環境、商船排程與海獸養成</h2>
+        <button type="button" class="toggle-btn" style="padding:5px 10px; font-size:0.8rem; white-space:nowrap;">展開閱讀 ▼</button>
+      </div>
+      <div id="guideBodyS4Env" style="display:none; margin-top:12px; border-top:1px solid #334155; padding-top:10px; font-size:0.86rem; line-height:1.7;">
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:6px;">一、S4 陣容環境大洗牌（絕對別練錯）</div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+          • <b>物理切後隊沒落，法系＋鬥士成版本答案：</b>隨著 S4 新坦克「<b>自由鬥士</b>」上線，過去 S2～S3 強勢的「霧隱千代／蘭博切後核彈流」勝率大幅下滑。紅卡萬能碎片全數留給 <b style="color:#fbbf24;">自由鬥士</b> 或法系大核 <b style="color:#fbbf24;">永生老喬</b>。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+          • <b>平民微課首選「老雷法術隊」：</b>一隊固定為「<b style="color:#7dd3fc;">自由鬥士 ＋ 雷教授 ＋ 巫師老侃 ＋ 蜜雪兒 ＋ 大嘴山姆</b>」，舊的蘭博／千代退居二隊即可。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:12px;">
+          • <b>中高課／後期畢業「老喬召喚減傷流」：</b>頂配 T0 陣容為「<b style="color:#fbbf24;">永生老喬 ＋ 自由鬥士 ＋ 李忠誠 ＋ 機修羅莉 ＋ 戰鬥大帝</b>」，搭配紅海獸 <b style="color:#f87171;">藍血鱟</b>。
+        </div>
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:6px;">二、S4 商船與每週固定排程</div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+          • <b>聯盟商船改為「6 天一輪」：</b>開啟天數為 <b style="color:#fbbf24;">第 8–10 天、16–18 天、22–24 天、33–35 天</b>，提前囤好訂單材料與體力衝榜。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:12px;">
+          • <b>每週固定排程：</b>週一／四海豚 BOSS、週二／五鯊魚 BOSS、每週四訂單榜開啟、<b>遠征副本每 48 小時一輪</b>。
+        </div>
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:6px;">三、S4 海獸與資源集中鐵則</div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+          • <b>海獸選擇：</b>課金首選 <b style="color:#7dd3fc;">藍血鱟 ＋ 裝甲螯蟹</b>；平民用免費 <b style="color:#6ee7b7;">音波海豚 ＋ 機械章魚</b>，依 <b>30 → 65 → 100 級</b>平均升級解鎖詞條槽。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+          • <b>80% 資源鎖死一隊：</b>強化石、紅裝與高階徽章集中給主力 5 人，二三隊用自然升星橙卡與過渡裝填滿即可。
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- 1. ♻️ S4 垃圾回收廠、屬性效益與英雄補給搭配（完整原版數據） -->
+    <section>
+      <div onclick="toggleGuideCard('guideBody2', this)" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:8px;">
+        <h2 style="margin:0; font-size:0.98rem;">♻️ S4 垃圾回收廠、屬性效益與英雄補給搭配</h2>
+        <button type="button" class="toggle-btn" style="padding:5px 10px; font-size:0.8rem; white-space:nowrap;">展開閱讀 ▼</button>
+      </div>
+      <div id="guideBody2" style="display:none; margin-top:12px; border-top:1px solid #334155; padding-top:10px; font-size:0.86rem; line-height:1.7;">
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">一、解鎖條件與生產規則</div>
+        <div style="margin-bottom:6px;">進入 <b>S4 賽季</b>且玩家等級達到 <b>61 級</b>後，即可解鎖「垃圾回收廠」。消耗英雄碎片或垃圾袋獲得進度：</div>
+        <table style="margin-bottom:8px;">
+          <thead><tr><th>英雄碎片品質</th><th>每個碎片提供進度</th></tr></thead>
+          <tbody>
+            <tr><td style="color:#fbbf24; font-weight:bold;">黃色・傳說</td><td><b>10 點</b></td></tr>
+            <tr><td style="color:#c084fc; font-weight:bold;">紫色・史詩</td><td><b>2 點</b></td></tr>
+            <tr><td style="color:#38bdf8; font-weight:bold;">藍色・稀有</td><td><b>1 點</b></td></tr>
+          </tbody>
+        </table>
+        <ul style="padding-left:18px; margin:0 0 12px 0;">
+          <li><b>普通生產：</b>每累積 <b>100 點</b>進度可進行 1 次普通生產。</li>
+          <li><b>高級生產：</b>每完成 10 次普通生產，額外觸發 <b>1 次高級生產</b>（不消耗進度）。即每 1,000 點＝10 次普通＋1 次高級。</li>
+        </ul>
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">二、補給 11 個品質階段與產出機率</div>
+        <div style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px; text-align:center; color:#7dd3fc; font-weight:bold; margin-bottom:8px;">
+          藍5星 → 紫4星 → 紫5星 → 黃3星 → 黃4星 → 黃5星 → 紅1星 → 紅2星 → 紅3星 → 紅4星 → <span style="color:#f87171;">紅5星</span>
+        </div>
+        <table style="margin-bottom:12px;">
+          <thead><tr><th>普通生產機率</th><th>對應產出</th><th>高級生產機率</th><th>對應產出</th></tr></thead>
+          <tbody>
+            <tr><td><b>48%</b></td><td>2 件史詩 4 星（紫4星）</td><td><b>50%</b></td><td>2 件傳說 3 星（黃3星）</td></tr>
+            <tr><td><b>31%</b></td><td>2 件史詩 5 星（紫5星）</td><td><b>30%</b></td><td>4 件傳說 4 星（黃4星）</td></tr>
+            <tr><td><b>21%</b></td><td>2 件傳說 3 星（黃3星）</td><td><b>20%</b></td><td>3 件傳說 5 星（黃5星）</td></tr>
+          </tbody>
+        </table>
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:6px;">三、屬性效益門檻與 18 種詞條篩選</div>
+        <div style="background:#0b1120; border-left:3px solid #34d399; padding:7px 10px; border-radius:6px; margin-bottom:6px;">
+          <b style="color:#6ee7b7;">壓制與威懾（最核心）：</b>坦克優先「威懾」降傷，輸出選「壓制」增傷。壓制建議先堆至約 <b>2,000 點</b>（超過 2,020 點後每加 100 點增傷不到 1%），達標後改選同品質<b>競技增傷</b>。
+        </div>
+        <div style="background:#0b1120; border-left:3px solid #38bdf8; padding:7px 10px; border-radius:6px; margin-bottom:6px;">
+          <b style="color:#7dd3fc;">護甲與抗性增強：</b>看加成後的實際雙防，達到約 <b>2,500</b> 即可，再往上邊際效益明顯降低。
+        </div>
+        <div style="background:#0b1120; border-left:3px solid #fbbf24; padding:7px 10px; border-radius:6px; margin-bottom:6px;">
+          <b style="color:#fde68a;">生命／攻擊／技能強度：</b>採獨立乘算，優先度僅次於增減傷。坦克主堆生命，輸出依主要傷害來源選攻擊或技能強度。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; padding:8px 10px; border-radius:6px; margin-bottom:6px;">
+          <b>其他低效益機制說明：</b><br>
+          • <b>固傷增減：</b>8 件紅 3 星固傷減免僅減 64 萬（對 500 萬傷害僅降 12.8%），遠不如同品質競技減傷（35%）。<br>
+          • <b>破除／穿透／攻速：</b>破除僅針對單一傷害類型；固定穿透易被高百分比雙防稀釋；攻速受冰寒核芯與控場限制難發揮。<br>
+          • <b>高傷防禦／低傷增強：</b>有觸發門檻（如 5,000 萬血坦克需單次受傷超 1,250 萬才觸發），僅適合瑟琳娜、蜜雪兒等後排功能角帶 1～2 件。
+        </div>
+        <div style="background:#0b1120; border-left:3px solid #38bdf8; padding:7px 10px; border-radius:6px; margin-bottom:6px;">
+          <b style="color:#7dd3fc;">6×6 格子規劃基準：</b>共 36 格。藍 5 星～紅 4 星占 <b>4 格</b>（紅 5 星占 <b>3 格</b>）。建議以<b>每名英雄 8 件（32 格）</b>規劃資源。
+        </div>
+        <div style="background:#0b1120; border:1px solid #334155; padding:8px 10px; border-radius:6px; margin-bottom:12px;">
+          📋 <b>全部 18 種隨機屬性：</b>壓制、威懾、護甲增強、抗性增強、生命、攻擊、技能強度、競技增傷、競技減傷、攻擊破除、技強破除、護甲穿透、抗性穿透、固傷增加、固傷減少、攻擊速度、高傷防禦、低傷增強。<br>
+          🗑 <b>優先當作合成素材（狗糧）的 9 種詞條：</b>攻擊破除、技強破除、護甲穿透、抗性穿透、固傷增加、固傷減少、攻擊速度、高傷防禦、低傷增強。<br>
+          <span style="color:#fbbf24;">（※ 例外：秦璃需保留「抗性穿透」；修女瑟琳娜、蜜雪兒等後排功能型英雄可帶 1～2 件「高傷防禦」。）</span>
+        </div>
+
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">四、S4 熱門英雄補給搭配速查</div>
+        <table>
+          <thead><tr><th style="width:32%;">英雄名稱</th><th style="width:68%;">推薦補給詞條與配置順序</th></tr></thead>
+          <tbody>
+            <tr><td><b>永生老喬、蘭博</b></td><td>先將壓制提升至約 2,000 點 → 搭配競技增傷 → 補主要傷害來源（攻擊或技能強度）。</td></tr>
+            <tr><td><b>霧隱千代</b></td><td>以攻擊、競技增傷為主。</td></tr>
+            <tr><td><b>秦璃</b></td><td>以抗性穿透、競技增傷為主。</td></tr>
+            <tr><td><b>雷教授</b></td><td>以競技增傷、技能強度為主。</td></tr>
+            <tr><td><b>自由鬥士、探案雙子星</b></td><td>優先威懾（紅色藏品已提高競技減傷，更要主堆威懾）；依自身雙防選護甲增強或抗性增強至約 2,500，其次為競技減傷、生命。</td></tr>
+            <tr><td><b>修女瑟琳娜、蜜雪兒、巫師老侃、李追遠</b></td><td>被動雙防高者搭對應護甲／抗性增強；其餘比照前排選威懾、競技減傷、生命（後排功能型可帶 1～2 件高傷防禦）。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 🐬 聯盟 BOSS 推薦陣容與打法速查 -->
+    <section style="border-color: rgba(56, 189, 248, 0.45);">
+      <div onclick="toggleGuideCard('guideBodyBoss', this)" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:8px;">
+        <h2 style="margin:0; font-size:0.98rem; color:#7dd3fc;">🐬 聯盟 BOSS 推薦陣容與打法速查（週一四海豚／週二五鯊魚）</h2>
+        <button type="button" class="toggle-btn" style="padding:5px 10px; font-size:0.8rem; white-space:nowrap;">展開查詢 ▼</button>
+      </div>
+      <div id="guideBodyBoss" style="display:none; margin-top:12px; border-top:1px solid #334155; padding-top:10px; font-size:0.86rem; line-height:1.7;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:22%;">BOSS ＆ 開放日</th>
+              <th style="width:28%;">核心機制與弱點</th>
+              <th style="width:50%;">高效益推薦陣容 ＆ 補給調整</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>🐬 海豚 BOSS</b><br><span style="font-size:0.78rem; color:#7dd3fc;">每週一、週四</span></td>
+              <td>高機動、群體傷害，講求回合內極限攻速與爆發</td>
+              <td>
+                <b>推薦陣容：</b>蘭博（核心攻速）＋ 巫師老侃（攻速暴擊增益）＋ 蜜雪兒（回能）＋ 探案雙子星 / 霧隱千代（高爆發主C）<br>
+                <b>補給調整：</b>主力輸出全堆壓制（2,000點）＋ 競技增傷 ＋ 暴擊/攻速，不上純防禦坦
+              </td>
+            </tr>
+            <tr>
+              <td><b>🦈 鯊魚 BOSS</b><br><span style="font-size:0.78rem; color:#fca5a5;">每週二、週五</span></td>
+              <td>高護甲防禦、單體重擊撕裂，需破甲與護盾保命</td>
+              <td>
+                <b>推薦陣容：</b>戴安娜（破甲增傷必帶）＋ 巫師老侃（護盾保命）＋ 蘭博 ＋ 過江龍（自由鬥士）＋ 李忠誠 / 鬼火傑森<br>
+                <b>補給調整：</b>優先破甲與持續輸出，視存活情況補 1～2 件威懾/生命減傷撐滿回合
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <!-- 4. 🛡️ 角色配裝與養成圖鑑（含分類篩選按鈕：全部 / 核心輸出 / 前排坦克 / 輔助控場） -->
+    <section>
+      <div onclick="toggleGuideCard('guideBody4', this)" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:8px;">
+        <h2 style="margin:0; font-size:0.98rem;">🛡️ 角色配裝與養成圖鑑（勳章／晶片／裝備）</h2>
+        <button type="button" class="toggle-btn" style="padding:5px 10px; font-size:0.8rem; white-space:nowrap;">展開查詢 ▼</button>
+      </div>
+      <div id="guideBody4" style="display:none; margin-top:12px; border-top:1px solid #334155; padding-top:10px; font-size:0.86rem; line-height:1.7;">
+
+        <div style="background:#0b1120; border:1px solid #fbbf24; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.82rem;">
+          <b style="color:#fbbf24;">📌 四、全隊通用養成與資源分配鐵則</b><br>
+          1. <b>裝備與紅裝分配：</b>無課與微課玩家將超凡紅裝與萬能碎片集中給<b>自由鬥士（過江龍）、蘭博、大嘴山姆、巫師老侃</b>（或核心主C雷教授、老喬），其餘輔助與副坦穿史詩/傳說裝備過渡即可。<br>
+          2. <b>主核芯唯一性：</b>全隊同時只能有一人攜帶<b>漁獲</b>與<b>御風</b>（多人攜帶會共享冷卻或效果衝突），升級材料優先順序建議為：<b>漁獲 ＞ 石化 ＞ 雷蟄 ＞ 御風／冰寒</b>。<br>
+          3. <b>徽章選擇原則：</b>詞條對 ＞ 品質高 ＞ 等級高，前期輔助徽章升至 <b>65 級</b>即可停手，將經驗徽章全數灌給主C與主T（無損換將時<b>徽章不會自動轉移</b>，需手動重穿）。
+        </div>
+
+        <!-- 分類篩選按鈕列 -->
+        <div id="heroFilterBar" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+          <button type="button" class="primary" onclick="filterHeroCards('all', this)" style="padding:6px 10px; font-size:0.8rem;">全部 (13)</button>
+          <button type="button" onclick="filterHeroCards('dps', this)" style="padding:6px 10px; font-size:0.8rem;">一、核心輸出 (5)</button>
+          <button type="button" onclick="filterHeroCards('tank', this)" style="padding:6px 10px; font-size:0.8rem;">二、前排坦克 (5)</button>
+          <button type="button" onclick="filterHeroCards('sup', this)" style="padding:6px 10px; font-size:0.8rem;">三、輔助控場 (3)</button>
+        </div>
+
+        <!-- 英雄卡片列表（已排除 S5 海王與 S6 戰神小布，僅保留至 S4） -->
+        <div id="heroCardList" style="display:flex; flex-direction:column; gap:8px;">
+
+          <div class="hero-card" data-role="dps" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">蘭博</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">物理主C</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>攻擊% ＞ 暴擊% ＞ 攻速 ＞ 傷害增加（配 15%～20% 生命回收）<br>
+              💠 <b>晶片搭配：</b>主核芯：漁獲（全隊限1個）｜副晶片：強攻、暴擊、抗性<br>
+              ⚔ <b>裝備重點：</b>優先紅裝；強化：武器 ＞ 衣服 ＞ 鞋子 ＞ 頭盔；洗煉物穿/攻速/暴擊。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="dps" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#fbbf24; font-size:0.92rem;">霧隱千代（S2 紅卡）</b>
+              <span style="background:#1e293b; border:1px solid #fbbf24; color:#fde68a; padding:2px 7px; border-radius:6px; font-size:0.75rem;">切後主C</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>能量徽章（5星紅質變）＞ 攻擊 ＞ 暴擊 ＞ 傷害增加 ＞ 生命回收<br>
+              💠 <b>晶片搭配：</b>主核芯：漁獲（未與蘭博同隊）或 庇護｜副晶片：強攻、暴擊、暴抗、抗性<br>
+              ⚔ <b>裝備重點：</b>6星專武解鎖豎排 AOE 為質變；洗煉攻擊、攻速與暴擊。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="dps" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">雷教授</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">法系主C</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>技能強度（主）＞ 暴擊 ＞ 傷害增加 ＞ 生命回收 ＞ 暴擊抵抗<br>
+              💠 <b>晶片搭配：</b>主核芯：雷蟄（連鎖閃電，法系首選）｜副晶片：強能、暴擊、抗性、暴抗<br>
+              ⚔ <b>裝備重點：</b>選抗性穿透／偏重屬性；優先拉滿增加技能強度的武器與飾品。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="dps" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">永生老喬</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">法系主C</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>技能強度（主）＞ 傷害增加 ＞ 生命回收（20%）＞ 暴擊 ＞ 暴擊抵抗<br>
+              💠 <b>晶片搭配：</b>主核芯：雷蟄（適配高頻多段爆發）｜副晶片：強能、暴擊、抗性、暴抗<br>
+              ⚔ <b>裝備重點：</b>科技派核心輸出，洗煉以技能強度與抗性穿透為最高優先。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="dps" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">鐵肘老大 / 小丑傑克 / 鬼火傑森 / 一龍</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">物理戰士/刺客</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>攻擊（主）＞ 傷害增加 ＞ 生命回收（20%）＞ 攻速 ＞ 暴擊<br>
+              💠 <b>晶片搭配：</b>主核芯：刃甲（反傷）或 冰寒（減速）｜副晶片：強攻、護甲、抗性、暴抗<br>
+              ⚔ <b>裝備重點：</b>半肉輸出與開荒刺客定位，防具與武器兼顧攻擊與基礎坦度詞條。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="tank" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#fbbf24; font-size:0.92rem;">自由鬥士（過江龍・S4 紅卡核心）</b>
+              <span style="background:#1e293b; border:1px solid #fbbf24; color:#fde68a; padding:2px 7px; border-radius:6px; font-size:0.75rem;">S4版本答案主T</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>減傷% ＞ 生命% ＞ 閃避% ＞ 暴擊抵抗（S4必練核心，紅卡萬能碎片最優先投入）<br>
+              💠 <b>晶片搭配：</b>主核芯：藍血鱟（紅海獸絕配）或 石化/堅毅｜副晶片：護甲、抗性、暴擊抵抗、生命<br>
+              ⚔ <b>裝備重點：</b>第一優先給超凡紅裝；強化防具與生命部位，完美克制 S2～S3 物理切後隊。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="tank" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#fbbf24; font-size:0.92rem;">戰鬥大帝 / 探案雙子星（S4 核心）</b>
+              <span style="background:#1e293b; border:1px solid #fbbf24; color:#fde68a; padding:2px 7px; border-radius:6px; font-size:0.75rem;">S4頂配戰坦</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>減傷% ＞ 技能強度／攻擊% ＞ 生命% ＞ 暴擊抵抗（適配老喬召喚減傷流）<br>
+              💠 <b>晶片搭配：</b>主核芯：冰寒（持續控場壓制）或 庇護（保護召喚體系）｜副晶片：護甲、抗性、暴抗、生命<br>
+              ⚔ <b>裝備重點：</b>中高課畢業陣容核心，強化兼顧雙防與輸出屬性，與自由鬥士組成雙前排防線。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="tank" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">大嘴山姆</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">核心主T</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>閃避% ＞ 減傷% ＞ 生命% ＞ 暴擊抵抗（後期閃避建議 66.7%～75%）<br>
+              💠 <b>晶片搭配：</b>主核芯：石化（通用首選）或 堅毅（純坦）｜副晶片：護甲、暴擊抵抗、抗性<br>
+              ⚔ <b>裝備重點：</b>優先給紅裝；強化防具／生命部位最優先，3星解鎖嘲諷反傷。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="tank" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">北境大帝 / 巨石綠魔</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">前排戰坦</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>能量徽章（開場先手控制）＞ 閃避% ＞ 減傷% ＞ 生命%<br>
+              💠 <b>晶片搭配：</b>主核芯：石化（打斷）或 冰寒（拉扯）｜副晶片：護甲、暴擊抵抗、生命<br>
+              ⚔ <b>裝備重點：</b>強化優先防具，兼顧生存與能量循環，確保穩定開大。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="tank" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#38bdf8; font-size:0.92rem;">機器屠夫 / 變形Y哥</b>
+              <span style="background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; padding:2px 7px; border-radius:6px; font-size:0.75rem;">功能前排</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>生命% ＞ 減傷% ＞ 閃避% ＞ 暴擊抵抗<br>
+              💠 <b>晶片搭配：</b>主核芯：御風（開場打斷）或 堅毅｜副晶片：護甲、抗性、暴抗<br>
+              ⚔ <b>裝備重點：</b><b>資源投入 3 星即停</b>（功能在於開場鉤切後排，無需搶紅裝）。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="sup" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#6ee7b7; font-size:0.92rem;">巫師老侃</b>
+              <span style="background:#1e293b; border:1px solid #10b981; color:#6ee7b7; padding:2px 7px; border-radius:6px; font-size:0.75rem;">核心護盾輔助</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>生命% ＞ 技能強度 ＞ 減傷% ＞ 暴擊抵抗（1600關後改全生命觸發破盾暈眩）<br>
+              💠 <b>晶片搭配：</b>主核芯：御風／颶風（全隊必帶，開場壓制）｜副晶片：護甲、抗性、強能<br>
+              ⚔ <b>裝備重點：</b>優先紅裝（3核心之一）；選高防禦防具，徽章升至 65 級先停。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="sup" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#6ee7b7; font-size:0.92rem;">蜜雪兒</b>
+              <span style="background:#1e293b; border:1px solid #10b981; color:#6ee7b7; padding:2px 7px; border-radius:6px; font-size:0.75rem;">群體冰凍控場</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>技能強度 ＞ 生命% ＞ 減傷% ＞ 暴擊抵抗<br>
+              💠 <b>晶片搭配：</b>主核芯：御風（搶先手）或 冰寒（降攻速）｜副晶片：護甲、抗性、強能<br>
+              ⚔ <b>裝備重點：</b>穿史詩／傳說過渡，徽章升至 65 級夠用，不與主C搶強化石。
+            </div>
+          </div>
+
+          <div class="hero-card" data-role="sup" style="background:#0b1120; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b style="color:#6ee7b7; font-size:0.92rem;">李忠誠 / 機修羅莉 / 神父歐瑪 / 米婭 / 戴安娜</b>
+              <span style="background:#1e293b; border:1px solid #10b981; color:#6ee7b7; padding:2px 7px; border-radius:6px; font-size:0.75rem;">功能／BOSS輔助</span>
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0;">
+              🎖 <b>徽章詞條：</b>生命% ＞ 減傷% ＞ 暴擊抵抗（保命穩定放技能）<br>
+              💠 <b>晶片搭配：</b>主核芯：庇護（保護主C）或 堅毅（自保）｜副晶片：護甲、抗性、暴抗<br>
+              ⚔ <b>裝備重點：</b>裝備以防禦與生命詞條為主，確保在世界 BOSS 中不被秒殺（戴安娜打高防王必帶破甲）。
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ⭐ 角色升星門檻與家園生產紫卡速查 -->
+    <section>
+      <div onclick="toggleGuideCard('guideBody5', this)" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:8px;">
+        <h2 style="margin:0; font-size:0.98rem;">⭐ 角色升星門檻與家園生產紫卡速查</h2>
+        <button type="button" class="toggle-btn" style="padding:5px 10px; font-size:0.8rem; white-space:nowrap;">展開閱讀 ▼</button>
+      </div>
+      <div id="guideBody5" style="display:none; margin-top:12px; border-top:1px solid #334155; padding-top:10px; font-size:0.86rem; line-height:1.7;">
+        <table style="margin-bottom:10px;">
+          <thead><tr><th>角色類型 / 代表</th><th>建議停手星級</th><th>資源投資策略</th></tr></thead>
+          <tbody>
+            <tr><td><b>純功能橙卡</b><br><span style="font-size:0.78rem;color:#94a3b8;">(如 機器屠夫)</span></td><td><b>升至 3 星即停</b></td><td>解鎖第4技能與勾人機制即可，無需浪費技能書與多餘碎片升級</td></tr>
+            <tr><td><b>核心增益＆控場</b><br><span style="font-size:0.78rem;color:#94a3b8;">(巫師老侃、大嘴山姆、蜜雪兒)</span></td><td><b>3 星必滿</b></td><td>3星解鎖關鍵第4技能產生質變（老侃需點滿技能，山姆閃避堆至66.7%～75%）</td></tr>
+            <tr><td><b>常駐主力輸出</b><br><span style="font-size:0.78rem;color:#94a3b8;">(蘭博、雷教授、永生老喬)</span></td><td><b>至少 3 ～ 5 星</b></td><td>萬能碎片集中投資，建議屯到<b>星期日（英雄培養日）</b>升星衝榜</td></tr>
+            <tr><td><b>S4 超凡限定紅卡</b><br><span style="font-size:0.78rem;color:#94a3b8;">(自由鬥士、探案雙子星)</span></td><td><b>紅卡萬能優先投入</b></td><td>S4版本答案，優先給超凡紅裝與紅卡萬能碎片</td></tr>
+          </tbody>
+        </table>
+        <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">🏠 史詩英雄（家園生產委任紫卡 — 不上主戰場）</div>
+        <ul style="padding-left:18px; margin:0;">
+          <li><b>噴火莉莉、海森堡：</b>家園基礎資源生產核心，建議升至 <b>4 星</b>並點滿對應的二、三技能以最大化產能。</li>
+          <li><b>重炮瓊斯：</b>建築與家具生產線核心，<b>4 星</b>且二、三技能升至 5 級可提供 <b>50% 生產加速</b>。</li>
+          <li><b>騎士瑞文：</b>玩具廠與訓練營雙線核心，優先點滿三技能加速玩具生產，兼顧英雄經驗產出。</li>
+          <li><b>小飛俠、賞金獵人：</b>產能加成極低，<b>完全不需投入碎片與技能書</b>，僅留作週日「英雄培養」活動消耗招募卡刷積分的工具人。</li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+
+
+</main>
+<script>
+  var currentLang = 'zh';
+
+  function toggleSideMenu(forceState) {
+    var drawer = document.getElementById('sideDrawer');
+    var overlay = document.getElementById('drawerOverlay');
+    var willOpen = (typeof forceState === 'boolean') ? forceState : !drawer.classList.contains('open');
+    drawer.classList.toggle('open', willOpen);
+    overlay.classList.toggle('open', willOpen);
+  }
+
+  function selectDrawerPage(page) {
+    scatterPageWatermarks();
+    document.getElementById('pageHome').style.display = (page === 'home') ? 'block' : 'none';
+    document.getElementById('pageSupply').style.display = (page === 'supply') ? 'block' : 'none';
+    document.getElementById('pageGuides').style.display = (page === 'guides') ? 'block' : 'none';
+
+    document.getElementById('navItemHome').classList.toggle('primary', page === 'home');
+    document.getElementById('navItemSupply').classList.toggle('primary', page === 'supply');
+    document.getElementById('navItemGuides').classList.toggle('primary', page === 'guides');
+
+    toggleSideMenu(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang;
+    document.getElementById('btnLangZh').classList.toggle('active', lang === 'zh');
+    document.getElementById('btnLangJa').classList.toggle('active', lang === 'ja');
+    document.querySelectorAll('.lang-zh').forEach(function(el) { el.style.display = (lang === 'zh') ? '' : 'none'; });
+    document.querySelectorAll('.lang-ja').forEach(function(el) { el.style.display = (lang === 'ja') ? '' : 'none'; });
+    renderWeeklySchedule();
+    updateHub();
+  }
+
+  function toggleDailyCheckin(isDone) {
+    var twNow = new Date(Date.now() + 8 * 3600000);
+    var todayDateKey = twNow.getUTCFullYear() + '-' + String(twNow.getUTCMonth() + 1).padStart(2, '0') + '-' + String(twNow.getUTCDate()).padStart(2, '0');
+    if (isDone) {
+      localStorage.setItem('gm_checkin_date', todayDateKey);
+    } else {
+      localStorage.removeItem('gm_checkin_date');
+    }
+  }
+
+
+  function isJaMode() {
+    return currentLang === 'ja';
+  }
+
+  function getMineResetRemainingMs() {
+    var now = Date.now();
+    var baseReset = new Date('2026-12-14T23:00:00+08:00').getTime();
+    var cycleMs = 3 * 24 * 60 * 60 * 1000;
+    var nextReset = baseReset;
+    while (nextReset <= now) {
+      nextReset += cycleMs;
+    }
+    return nextReset - now;
+  }
+
+  function updateMineCalc() {
+    var hasPassEl = document.getElementById('mineSeasonPass');
+    var usedInput = document.getElementById('mineUsedInput');
+    var maxTextEl = document.getElementById('mineMaxText');
+    var resBox = document.getElementById('mineCalcResult');
+    if (!hasPassEl || !usedInput || !maxTextEl || !resBox) return;
+
+    var hasPass = hasPassEl.checked;
+    var maxTimes = hasPass ? 125 : 100;
+    usedInput.max = maxTimes;
+    maxTextEl.textContent = '/ ' + maxTimes;
+
+    var used = parseInt(usedInput.value, 10);
+    if (isNaN(used) || used < 0) used = 0;
+    if (used > maxTimes) used = maxTimes;
+
+    var remainTimes = maxTimes - used;
+    var singleMinutes = 15;
+    var totalMinutesNeeded = remainTimes * singleMinutes;
+    var remainResetMs = getMineResetRemainingMs();
+    var remainResetMinutes = Math.floor(remainResetMs / 60000);
+    var ja = isJaMode();
+
+    if (remainTimes === 0) {
+      resBox.style.borderLeftColor = '#48bb78';
+      resBox.innerHTML = ja
+        ? '<span style="color:#68d391;font-weight:bold;">✅ 今期の採掘上限（' + maxTimes + '回）を全て完了しました！</span>'
+        : '<span style="color:#68d391;font-weight:bold;">✅ 本輪礦區次數（' + maxTimes + ' 次）已全部挖滿！</span>';
+      return;
+    }
+
+    function calcTeamMins(teams) { return Math.ceil(remainTimes / teams) * singleMinutes; }
+    var m1 = calcTeamMins(1);
+    var m2 = calcTeamMins(2);
+    var m3 = calcTeamMins(3);
+
+    function formatHM(mins) {
+      var h = Math.floor(mins / 60);
+      var m = mins % 60;
+      return ja ? (h + '時間' + m + '分') : (h + ' 小時 ' + m + ' 分');
+    }
+
+    var minTeamsNeeded = 0;
+    if (m1 <= remainResetMinutes) minTeamsNeeded = 1;
+    else if (m2 <= remainResetMinutes) minTeamsNeeded = 2;
+    else if (m3 <= remainResetMinutes) minTeamsNeeded = 3;
+    else minTeamsNeeded = 4;
+
+    var nextResetTime = Date.now() + remainResetMs;
+    function formatDeadline(neededMins) {
+      var d = new Date(nextResetTime - neededMins * 60000);
+      var twTime = new Date(d.getTime() + (8 * 3600000));
+      var mm = String(twTime.getUTCMonth() + 1).padStart(2, '0');
+      var dd = String(twTime.getUTCDate()).padStart(2, '0');
+      var hh = String(twTime.getUTCHours()).padStart(2, '0');
+      var min = String(twTime.getUTCMinutes()).padStart(2, '0');
+      return mm + '/' + dd + ' ' + hh + ':' + min;
+    }
+
+    var statusHtml = '';
+    if (minTeamsNeeded <= 3) {
+      var isUrgent = remainResetMinutes < 24 * 60;
+      resBox.style.borderLeftColor = isUrgent ? '#ed8936' : '#48bb78';
+      var urgentColor = isUrgent ? '#fbd38d' : '#68d391';
+      var deadlineStr = formatDeadline(calcTeamMins(minTeamsNeeded));
+      statusHtml = ja
+        ? '<div style="color:' + urgentColor + ';font-weight:bold;">⏰ リセット前に掘り切るには：最低【' + minTeamsNeeded + '部隊】同時派遣が必要（最終出発期限：台湾 ' + deadlineStr + '）</div>'
+        : '<div style="color:' + urgentColor + ';font-weight:bold;">⏰ 礦區更新前要全部挖完：現在至少需同時派出【' + minTeamsNeeded + ' 支隊伍】（最晚出發死線：' + deadlineStr + '）</div>';
+    } else {
+      resBox.style.borderLeftColor = '#f56565';
+      var maxPossible = Math.floor(remainResetMinutes / singleMinutes) * 3;
+      statusHtml = ja
+        ? '<div style="color:#fc8181;font-weight:bold;">🚨 残り時間不足！3部隊フル稼働でも最大あと【' + maxPossible + '回】まで採掘可能（今すぐ全軍派遣！）</div>'
+        : '<div style="color:#fc8181;font-weight:bold;">🚨 剩餘時間已不夠全挖完！就算 3 隊全開最多只能再挖【' + maxPossible + ' 次】（請立刻全軍派出！）</div>';
+    }
+
+    resBox.innerHTML = ja
+      ? '<div>残り採掘：<b>' + remainTimes + ' 回</b>（1回15分・延べ <b>' + formatHM(totalMinutesNeeded) + '</b>）</div>' +
+        '<div style="font-size:0.83rem;color:#cbd5e0;margin:2px 0;">所要目安：1隊 ' + formatHM(m1) + ' ｜ 2隊 ' + formatHM(m2) + ' ｜ 3隊 ' + formatHM(m3) + '</div>' +
+        statusHtml
+      : '<div>還差 <b>' + remainTimes + ' 次</b> 挖滿（單次 15 分鐘，總工時 <b>' + formatHM(totalMinutesNeeded) + '</b>）</div>' +
+        '<div style="font-size:0.83rem;color:#cbd5e0;margin:2px 0;">同時派隊耗時：1隊 ' + formatHM(m1) + ' ｜ 2隊 ' + formatHM(m2) + ' ｜ 3隊 ' + formatHM(m3) + '</div>' +
+        statusHtml;
+  }
+
+  function updateHub() {
+    var now = new Date();
+    var ja = isJaMode();
+    var twNow = new Date(now.getTime() + 8 * 3600000);
+    var y = twNow.getUTCFullYear();
+    var m = String(twNow.getUTCMonth() + 1).padStart(2, '0');
+    var d = String(twNow.getUTCDate()).padStart(2, '0');
+
+    var dailyTarget = new Date(y + '-' + m + '-' + d + 'T23:00:00+08:00').getTime();
+    if (dailyTarget <= now.getTime()) dailyTarget += 24 * 3600000;
+    var remDaily = dailyTarget - now.getTime();
+    var dH = String(Math.floor(remDaily / 3600000)).padStart(2, '0');
+    var dM = String(Math.floor((remDaily % 3600000) / 60000)).padStart(2, '0');
+    var dS = String(Math.floor((remDaily % 60000) / 1000)).padStart(2, '0');
+    document.getElementById('dailyResetCountdown').textContent = dH + ':' + dM + ':' + dS;
+    // 每日官網打卡重置倒數（台灣時間 00:00 重置）
+    var checkinTarget = new Date(y + '-' + m + '-' + d + 'T00:00:00+08:00').getTime() + 24 * 3600000;
+    var remCheckin = checkinTarget - now.getTime();
+    var cH = String(Math.floor(remCheckin / 3600000)).padStart(2, '0');
+    var cM = String(Math.floor((remCheckin % 3600000) / 60000)).padStart(2, '0');
+    var cS = String(Math.floor((remCheckin % 60000) / 1000)).padStart(2, '0');
+    var cStr = cH + ':' + cM + ':' + cS;
+    var cEl = document.getElementById('checkinResetCountdown');
+    var cElJa = document.getElementById('checkinResetCountdownJa');
+    if (cEl) cEl.textContent = cStr;
+    if (cElJa) cElJa.textContent = cStr;
+
+    // 檢查今日（以台灣日期 YYYY-MM-DD 為準）是否已打卡，過 00:00 自動重置未勾選
+    var todayDateKey = y + '-' + m + '-' + d;
+    var chkBox = document.getElementById('dailyCheckinDone');
+    if (chkBox) {
+      chkBox.checked = (localStorage.getItem('gm_checkin_date') === todayDateKey);
+    }
+
+    var weeklyRemainEl = document.getElementById('weeklyTodayRemain');
+    if (weeklyRemainEl) weeklyRemainEl.textContent = dH + ':' + dM + ':' + dS;
+
+    var remMine = getMineResetRemainingMs();
+    var mDays = Math.floor(remMine / (24 * 3600000));
+    var mH = String(Math.floor((remMine % (24 * 3600000)) / 3600000)).padStart(2, '0');
+    var mM = String(Math.floor((remMine % 3600000) / 60000)).padStart(2, '0');
+    var mS = String(Math.floor((remMine % 60000) / 1000)).padStart(2, '0');
+    document.getElementById('mineResetCountdown').textContent = ja
+      ? (mDays + '日 ' + mH + ':' + mM + ':' + mS)
+      : (mDays + ' 天 ' + mH + ':' + mM + ':' + mS);
+
+    var targetWar = new Date(y + '-' + m + '-' + d + 'T19:00:00+08:00').getTime();
+    var warEl = document.getElementById('cityWarCountdown');
+    var warTipEl = document.getElementById('cityWarTip');
+    var diffWar = targetWar - now.getTime();
+
+    if (diffWar <= 0 && diffWar > -3600000) {
+      warEl.textContent = ja ? '🔥 城戦開催中！（19:00〜）' : '🔥 城戰正在進行中！（19:00 開打）';
+      warEl.style.color = '#fc8181';
+      warTipEl.textContent = ja ? '急いで集結・参戦してください！' : '請盟友立刻上線集結參戰！';
+    } else {
+      if (diffWar <= -3600000) targetWar += 24 * 3600000;
+      var rem = targetWar - now.getTime();
+      var hh = String(Math.floor(rem / 3600000)).padStart(2, '0');
+      var mm = String(Math.floor((rem % 3600000) / 60000)).padStart(2, '0');
+      var ss = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+      warEl.textContent = hh + ':' + mm + ':' + ss;
+      warEl.style.color = rem <= 1800000 ? '#fbd38d' : '#ffffff';
+      warTipEl.textContent = rem <= 1800000
+        ? (ja ? '⏰ まもなく19:00開戦！部隊の準備を！' : '⏰ 距離 19:00 開戰不到 30 分鐘，請準備調動隊伍！')
+        : (ja ? '毎日台湾時間 19:00（日本 20:00）開戦' : '每天晚上台灣時間 19:00 準時開打');
+    }
+
+    var midSeasonTarget = new Date('2026-12-23T23:00:00+08:00').getTime();
+    var midEl = document.getElementById('midSeasonCountdown');
+    var diffMid = midSeasonTarget - now.getTime();
+    if (diffMid <= 0) {
+      midEl.textContent = ja ? '✅ 中期決算締切済み' : '✅ 賽季中期結算已截止';
+      midEl.style.color = '#94a3b8';
+    } else {
+      var days = Math.floor(diffMid / (24 * 3600000));
+      var hh = String(Math.floor((diffMid % (24 * 3600000)) / 3600000)).padStart(2, '0');
+      var mm = String(Math.floor((diffMid % 3600000) / 60000)).padStart(2, '0');
+      var ss = String(Math.floor((diffMid % 60000) / 1000)).padStart(2, '0');
+      midEl.textContent = ja ? (days + '日 ' + hh + ':' + mm + ':' + ss) : (days + ' 天 ' + hh + ':' + mm + ':' + ss);
+    }
+
+    updateMineCalc();
+  }
+
+  function renderWeeklySchedule() {
+    var ja = isJaMode();
+    var twNow = new Date(Date.now() + 8 * 3600000);
+    // 台灣時間 23:00 換日：若已過 23:00 則算隔天活動
+    var activeDay = twNow.getUTCDay();
+    if (twNow.getUTCHours() >= 23) {
+      activeDay = (activeDay + 1) % 7;
+    }
+
+  var rows = [
+    { day: 1, zh: '星期一', ja: '月曜', actZh: '🌱 種田發育', actJa: '🌱 発展育成', tipZh: '訓練營（2星海森堡留廚房）', tipJa: '訓練場（星2ハイゼンベルクは厨房に残す）' },
+    { day: 2, zh: '星期二', ja: '火曜', actZh: '🐳 海獸培養', actJa: '🐳 海獣育成', tipZh: '海獸培育（用加速前短暫置頂）', tipJa: '海獣育成（加速アイテム使用前に一時トップ配置）' },
+    { day: 3, zh: '星期三', ja: '水曜', actZh: '🏺 藏品培養', actJa: '🏺 秘宝育成', tipZh: '訓練營 ＞ 生產加速 ＞ 種田', tipJa: '訓練場 ＞ 生産加速 ＞ 採集' },
+    { day: 4, zh: '星期四', ja: '木曜', actZh: '📦 基地訂單', actJa: '📦 拠点注文', tipZh: '貿易／生產加速（交單時置頂）', tipJa: '貿易／生産加速（注文納品時にトップ配置）' },
+    { day: 5, zh: '星期五', ja: '金曜', actZh: '🔨 裝備鍛造', actJa: '🔨 装備鍛造', tipZh: '鍛造（衝鍛造榜前拉到最頂！）', tipJa: '鍛造（鍛造ランキング狙いの前に最上位へ配置！）' },
+    { day: 6, zh: '星期六', ja: '土曜', actZh: '⚔️ 城戰殺敵', actJa: '⚔️ 城戦撃破', tipZh: '訓練營 ＞ 生產加速 ＞ 種田', tipJa: '訓練場 ＞ 生産加速 ＞ 採集' },
+    { day: 0, zh: '星期日', ja: '日曜', actZh: '🦸 英雄培養', actJa: '🦸 英雄育成', tipZh: '訓練營（農經驗 + 22:59 跨服結算）', tipJa: '訓練場（経験値稼ぎ ＋ 22:59 クロスサーバー集計）' }
+  ];
+    var tbody = document.getElementById('weeklyScheduleBody');
+    if (!tbody) return;
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var isToday = (r.day === activeDay);
+      var cls = isToday ? ' class="today-row"' : '';
+      var timeCol = isToday
+        ? '<td style="font-family:monospace; white-space:nowrap;">🔥 <span id="weeklyTodayRemain">--:--:--</span></td>'
+        : '<td style="color:#64748b; text-align:center;">—</td>';
+      html += '<tr' + cls + '><td>' + (ja ? r.ja : r.zh) + '</td><td>' + (ja ? r.actJa : r.actZh) + '</td><td>' + (ja ? r.tipJa : r.tipZh) + '</td>' + timeCol + '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  var FIXED_SHAPES = [
+    { id: 'I4H', name: '4格-橫條', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3}] },
+    { id: 'I4V', name: '4格-直條', cells: [{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:3,c:0}] },
+    { id: 'O4',  name: '4格-正方', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:0},{r:1,c:1}] },
+    { id: 'TD',  name: '4格-T下',  cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:1}] },
+    { id: 'TR',  name: '4格-T右',  cells: [{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:1,c:1}] },
+    { id: 'TU',  name: '4格-T上',  cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { id: 'TL',  name: '4格-T左',  cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:2,c:1}] },
+    { id: 'SH',  name: '4格-S橫',  cells: [{r:0,c:1},{r:0,c:2},{r:1,c:0},{r:1,c:1}] },
+    { id: 'ZV',  name: '4格-Z豎',  cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:2,c:0}] },
+    { id: 'ZH',  name: '4格-Z橫',  cells: [{r:0,c:0},{r:0,c:1},{r:1,c:1},{r:1,c:2}] },
+    { id: 'SV',  name: '4格-S豎',  cells: [{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:2,c:1}] },
+    { id: 'L1',  name: '4格-橫右下', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:2}] },
+    { id: 'L2',  name: '4格-豎右上', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:0},{r:2,c:0}] },
+    { id: 'L3',  name: '4格-橫上左', cells: [{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { id: 'L4',  name: '4格-豎左上', cells: [{r:0,c:1},{r:1,c:1},{r:2,c:0},{r:2,c:1}] },
+    { id: 'J1',  name: '4格-橫左下', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:0}] },
+    { id: 'J2',  name: '4格-豎右下', cells: [{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:2,c:1}] },
+    { id: 'J3',  name: '4格-橫上右', cells: [{r:0,c:2},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { id: 'J4',  name: '4格-豎右上2', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:1},{r:2,c:1}] }
+  ];
+  var COLORS = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f97316','#6366f1','#06b6d4','#84cc16','#e11d48'];
+  var selectedItems = [];
+  var solutions = [];
+  var currentSolIdx = 0;
+
+  function renderShapeGrid() {
+    var grid = document.getElementById('shapeGrid');
+    if (!grid) return;
+    var html = '';
+    for (var i = 0; i < FIXED_SHAPES.length; i++) {
+      var s = FIXED_SHAPES[i];
+      var cellsHtml = '';
+      for (var r = 0; r < 4; r++) {
+        for (var c = 0; c < 4; c++) {
+          var isOn = false;
+          for (var k = 0; k < s.cells.length; k++) {
+            if (s.cells[k].r === r && s.cells[k].c === c) { isOn = true; break; }
+          }
+          cellsHtml += '<div class="mini-cell' + (isOn ? ' on' : '') + '"></div>';
+        }
+      }
+      html += '<div class="shape-card" onclick="addPiece(' + i + ')"><div class="mini-grid">' + cellsHtml + '</div><div class="shape-name">' + s.name + '</div></div>';
+    }
+    grid.innerHTML = html;
+  }
+
+  function renderEmptyBoard() {
+    var board = document.getElementById('board');
+    if (!board) return;
+    var html = '';
+    for (var i = 1; i <= 36; i++) html += '<div class="cell">' + i + '</div>';
+    board.innerHTML = html;
+  }
+
+  var STAT_OPTIONS = [
+    '選擇詞條（選填）',
+    '攻擊加成',
+    '生命加成',
+    '防禦加成',
+    '暴擊率',
+    '暴擊傷害',
+    '技能傷害',
+    '普攻傷害',
+    '傷害減免',
+    '治療加成',
+    '速度 / 先手'
+  ];
+
+  function buildMiniPreviewHtml(cells, activeColor) {
+    var html = '<div class="mini-grid">';
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        var on = false;
+        for (var k = 0; k < cells.length; k++) {
+          if (cells[k].r === r && cells[k].c === c) { on = true; break; }
+        }
+        var style = on ? (' style="background:' + activeColor + ';"') : '';
+        html += '<div class="mini-cell' + (on ? ' on' : '') + '"' + style + '></div>';
+      }
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function updateSelectedListUI() {
+    var totalCells = 0;
+    var html = '';
+    for (var i = 0; i < selectedItems.length; i++) {
+      var item = selectedItems[i];
+      totalCells += item.cells.length;
+      var cardCls = item.must ? 'sel-card must-keep' : 'sel-card';
+      var mustCls = item.must ? 'btn-must active' : 'btn-must';
+      var mustText = item.must ? '★ 已設為必放（同色優先）' : '☆ 設為必放';
+      var pieceColor = item.must ? '#fbbf24' : item.color;
+
+      var optsHtml = '';
+      for (var s = 0; s < STAT_OPTIONS.length; s++) {
+        var optVal = (s === 0) ? '' : STAT_OPTIONS[s];
+        var selAttr = (item.stat === optVal) ? ' selected' : '';
+        optsHtml += '<option value="' + optVal + '"' + selAttr + '>' + STAT_OPTIONS[s] + '</option>';
+      }
+
+      html += '<div class="' + cardCls + '">' +
+        '<div class="sel-left">' +
+          '<div class="sel-num">#' + (i + 1) + '</div>' +
+          buildMiniPreviewHtml(item.cells, pieceColor) +
+        '</div>' +
+        '<div class="sel-right">' +
+          '<select class="sel-select" onchange="updatePieceStat(' + i + ', this.value)">' + optsHtml + '</select>' +
+          '<div class="sel-actions">' +
+            '<button type="button" class="' + mustCls + '" onclick="toggleMustKeep(' + i + ')">' + mustText + '</button>' +
+            '<button type="button" class="btn-del" onclick="removePiece(' + i + ')">移除</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    document.getElementById('selectedList').innerHTML = html;
+    document.getElementById('countBadge').textContent = '已選 ' + selectedItems.length + ' / 15 件（' + totalCells + ' / 36 格）';
+  }
+
+  function updatePieceStat(idx, val) {
+    if (selectedItems[idx]) selectedItems[idx].stat = val;
+  }
+
+  function toggleMustKeep(idx) {
+    if (!selectedItems[idx]) return;
+    selectedItems[idx].must = !selectedItems[idx].must;
+    updateSelectedListUI();
+  }
+
+  function addPiece(shapeIdx) {
+    if (selectedItems.length >= 15) {
+      document.getElementById('statusMsg').textContent = '⚠️ 最多只能選 15 件補給！';
+      return;
+    }
+    var s = FIXED_SHAPES[shapeIdx];
+    selectedItems.push({
+      id: s.id,
+      name: s.name,
+      cells: s.cells,
+      color: COLORS[selectedItems.length % COLORS.length],
+      stat: '',
+      must: false
+    });
+    updateSelectedListUI();
+  }
+
+  function removePiece(idx) {
+    selectedItems.splice(idx, 1);
+    updateSelectedListUI();
+  }
+
+  function clearAll() {
+    selectedItems = [];
+    solutions = [];
+    currentSolIdx = 0;
+    document.getElementById('solCounter').textContent = '0 / 0';
+    document.getElementById('statusMsg').textContent = '請先點選上方補給形狀再按計算';
+    updateSelectedListUI();
+    renderEmptyBoard();
+  }
+
+  function solveBoard() {
+    var totalCells = 0;
+    for (var i = 0; i < selectedItems.length; i++) totalCells += selectedItems[i].cells.length;
+    if (selectedItems.length === 0) {
+      document.getElementById('statusMsg').textContent = '⚠️ 請先點選補給形狀！';
+      return;
+    }
+
+    var mustCells = 0;
+    var indexedItems = selectedItems.map(function(it, idx) {
+      if (it.must) mustCells += it.cells.length;
+      return {
+        origNum: idx + 1,
+        cells: it.cells,
+        must: !!it.must,
+        color: it.must ? '#d97706' : it.color
+      };
+    });
+
+    if (mustCells > 36) {
+      document.getElementById('statusMsg').textContent = '❌ 「設為必放」的方塊總和已達 ' + mustCells + ' 格（超過 36 格），請取消部分必放！';
+      return;
+    }
+
+    // 必放方塊排最前面優先處理
+    indexedItems.sort(function(a, b) {
+      return (b.must ? 1 : 0) - (a.must ? 1 : 0);
+    });
+
+    solutions = [];
+    var grid = [];
+    for (var r = 0; r < 6; r++) grid.push([null, null, null, null, null, null]);
+
+    function backtrack(idx, filledCells) {
+      if (solutions.length >= 30) return;
+      if (filledCells === 36) {
+        var snap = [];
+        for (var r = 0; r < 6; r++) snap.push(grid[r].slice());
+        solutions.push(snap);
+        return;
+      }
+      if (idx >= indexedItems.length) return;
+
+      // 剪枝：剩下的所有方塊加起來都不夠補滿 36 格就提前結束
+      var remainCap = 0;
+      for (var j = idx; j < indexedItems.length; j++) remainCap += indexedItems[j].cells.length;
+      if (filledCells + remainCap < 36) return;
+
+      var item = indexedItems[idx];
+
+      // 選項 A：嘗試將目前這塊放入盤面
+      if (filledCells + item.cells.length <= 36) {
+        for (var r = 0; r < 6; r++) {
+          for (var c = 0; c < 6; c++) {
+            var ok = true;
+            for (var k = 0; k < item.cells.length; k++) {
+              var nr = r + item.cells[k].r;
+              var nc = c + item.cells[k].c;
+              if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || grid[nr][nc] !== null) { ok = false; break; }
+            }
+            if (ok) {
+              for (var k = 0; k < item.cells.length; k++) {
+                grid[r + item.cells[k].r][c + item.cells[k].c] = { num: item.origNum, color: item.color };
+              }
+              backtrack(idx + 1, filledCells + item.cells.length);
+              for (var k = 0; k < item.cells.length; k++) {
+                grid[r + item.cells[k].r][c + item.cells[k].c] = null;
+              }
+            }
+          }
+        }
+      }
+
+      // 選項 B：若非「必放」方塊，允許跳過此塊不放，改試後面的方塊湊滿 36 格
+      if (!item.must) {
+        backtrack(idx + 1, filledCells);
+      }
+    }
+
+    backtrack(0, 0);
+  if (solutions.length === 0) {
+    var suggestResult = findBestWithMissingShapes(indexedItems);
+    if (suggestResult) {
+      solutions = [suggestResult.grid];
+      currentSolIdx = 0;
+      document.getElementById('statusMsg').innerHTML =
+        '💡 目前無法全滿，建議再補齊以下形狀即可湊滿 36 格：<br><span style="color:#fbbf24;font-weight:800;">' +
+        suggestResult.missingSummary + '</span>';
+      document.getElementById('solCounter').textContent = '建議補齊擺法';
+      renderSolution();
+    } else {
+      document.getElementById('statusMsg').textContent = '❌ 必放方塊之間存在衝突或無法用標準形狀補齊，請減少必放數量！';
+      document.getElementById('solCounter').textContent = '0 / 0';
+    }
+    return;
+  }
+
+    currentSolIdx = 0;
+    document.getElementById('statusMsg').textContent = '✅ 已從 ' + selectedItems.length + ' 件中自動挑出 ' + solutions.length + ' 組 36 格全滿擺法！';
+    renderSolution();
+  }
+
+
+  function nextSol() {
+    if (solutions.length === 0) return;
+    currentSolIdx = (currentSolIdx + 1) % solutions.length;
+    renderSolution();
+  }
+
+  function renderSolution() {
+    if (solutions.length === 0) return;
+    document.getElementById('solCounter').textContent = (currentSolIdx + 1) + ' / ' + solutions.length;
+    var snap = solutions[currentSolIdx];
+    var board = document.getElementById('board');
+    var html = '';
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        var cellData = snap[r][c];
+        if (cellData) {
+          html += '<div class="cell" style="background:' + cellData.color + ';color:#ffffff;font-weight:800;font-size:0.9rem;">#' + cellData.num + '</div>';
+        } else {
+          html += '<div class="cell"></div>';
+        }
+      }
+    }
+    board.innerHTML = html;
+  }
+
+
+  function prevSol() {
+    if (solutions.length === 0) return;
+    currentSolIdx = (currentSolIdx - 1 + solutions.length) % solutions.length;
+    renderSolution();
+  }
+
+  function nextSol() {
+    if (solutions.length === 0) return;
+    currentSolIdx = (currentSolIdx + 1) % solutions.length;
+    renderSolution();
+  }
+
+
+  function savePreset(slot) {
+    if (selectedItems.length === 0) return;
+    var snap = (solutions.length > 0 && solutions[currentSolIdx]) ? solutions[currentSolIdx] : null;
+    var payload = {
+      items: selectedItems,
+      solIdx: currentSolIdx || 0,
+      snap: snap
+    };
+    localStorage.setItem('gm_supply_preset_' + slot, JSON.stringify(payload));
+    renderPresetPreview();
+    document.getElementById('statusMsg').textContent = '💾 已將目前清單與第 ' + (currentSolIdx + 1) + ' 組 6×6 擺法存為【組合 ' + slot + '】！';
+  }
+
+  function loadPreset(slot) {
+    var raw = localStorage.getItem('gm_supply_preset_' + slot);
+    if (!raw) {
+      document.getElementById('statusMsg').textContent = '⚠️ 組合 ' + slot + ' 尚未儲存任何資料！';
+      return;
+    }
+    var data = JSON.parse(raw);
+    var parsed = Array.isArray(data) ? data : (data.items || []);
+    var targetIdx = Array.isArray(data) ? 0 : (data.solIdx || 0);
+
+    selectedItems = [];
+    for (var i = 0; i < parsed.length; i++) {
+      var item = parsed[i];
+      var found = null;
+      for (var k = 0; k < FIXED_SHAPES.length; k++) {
+        if (FIXED_SHAPES[k].id === item.id || FIXED_SHAPES[k].name === item.name) {
+          found = FIXED_SHAPES[k];
+          break;
+        }
+      }
+      if (!found) found = FIXED_SHAPES[0];
+      selectedItems.push({
+        id: found.id,
+        name: found.name,
+        cells: found.cells,
+        color: item.color || COLORS[i % COLORS.length],
+        stat: item.stat || '',
+        must: !!item.must
+      });
+    }
+    updateSelectedListUI();
+    solveBoard();
+    if (solutions.length > 0) {
+      currentSolIdx = (targetIdx >= 0 && targetIdx < solutions.length) ? targetIdx : 0;
+      renderSolution();
+      document.getElementById('statusMsg').textContent = '📂 已載入【組合 ' + slot + '】（還原第 ' + (currentSolIdx + 1) + ' / ' + solutions.length + ' 組擺法）！';
+    }
+  }
+
+  function clearPresets() {
+    localStorage.removeItem('gm_supply_preset_1');
+    localStorage.removeItem('gm_supply_preset_2');
+    renderPresetPreview();
+    document.getElementById('statusMsg').textContent = '🗑 已清除組合 1 與組合 2 的儲存紀錄！';
+  }
+
+  function renderPresetPreview() {
+    var box = document.getElementById('presetPreviewBox');
+    if (!box) return;
+    var raw1 = JSON.parse(localStorage.getItem('gm_supply_preset_1') || 'null');
+    var raw2 = JSON.parse(localStorage.getItem('gm_supply_preset_2') || 'null');
+
+    function buildUsedMiniIcons(raw) {
+      if (!raw) return '<span>（尚未儲存）</span>';
+      var arr = Array.isArray(raw) ? raw : (raw.items || []);
+      var snap = (!Array.isArray(raw) && raw.snap) ? raw.snap : null;
+
+      var usedMap = {};
+      if (snap) {
+        for (var r = 0; r < 6; r++) {
+          for (var c = 0; c < 6; c++) {
+            if (snap[r][c]) usedMap[snap[r][c].num] = true;
+          }
+        }
+      }
+
+      var count = 0;
+      var html = '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;">';
+      for (var i = 0; i < arr.length; i++) {
+        var origNum = i + 1;
+        if (snap && !usedMap[origNum]) continue;
+        count++;
+
+        var item = arr[i];
+        var cells = item.cells;
+        if (!cells) {
+          for (var k = 0; k < FIXED_SHAPES.length; k++) {
+            if (FIXED_SHAPES[k].id === item.id || FIXED_SHAPES[k].name === item.name) {
+              cells = FIXED_SHAPES[k].cells;
+              break;
+            }
+          }
+        }
+        cells = cells || FIXED_SHAPES[0].cells;
+        var activeColor = item.must ? '#fbbf24' : (item.color || COLORS[i % COLORS.length]);
+        var borderStyle = item.must ? '1px solid #fbbf24' : '1px solid #334155';
+
+        var gridHtml = '<div style="display:grid; grid-template-columns:repeat(4,5px); grid-template-rows:repeat(4,5px); gap:1px;">';
+        for (var r = 0; r < 4; r++) {
+          for (var c = 0; c < 4; c++) {
+            var on = false;
+            for (var s = 0; s < cells.length; s++) {
+              if (cells[s].r === r && cells[s].c === c) { on = true; break; }
+            }
+            gridHtml += '<div style="width:5px; height:5px; border-radius:1px; background:' + (on ? activeColor : '#1e293b') + ';"></div>';
+          }
+        }
+        gridHtml += '</div>';
+
+        html += '<div style="background:#131c31; border:' + borderStyle + '; border-radius:6px; padding:3px 5px; display:flex; flex-direction:column; align-items:center; gap:2px;">' +
+          '<span style="font-size:0.68rem; font-weight:bold; color:' + (item.must ? '#fbbf24' : '#94a3b8') + ';">#' + origNum + '</span>' +
+          gridHtml +
+        '</div>';
+      }
+      html += '</div>';
+      return '<span>共放入 ' + count + ' 件（36格滿格）</span>' + html;
+    }
+
+    box.innerHTML = '<div>📦 <b>組合 1：</b>' + buildUsedMiniIcons(raw1) + '</div>' +
+                    '<div style="margin-top:6px;">📦 <b>組合 2：</b>' + buildUsedMiniIcons(raw2) + '</div>';
+  }
+
+
+
+  function exportImage() {
+    if (solutions.length === 0) {
+      document.getElementById('statusMsg').textContent = '⚠️ 請先按「計算 36 格全滿擺法」再生成圖片！';
+      return;
+    }
+
+    var snap = solutions[currentSolIdx];
+    var usedMap = {};
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        if (snap[r][c]) usedMap[snap[r][c].num] = true;
+      }
+    }
+
+    var usedList = [];
+    for (var i = 0; i < selectedItems.length; i++) {
+      if (usedMap[i + 1]) {
+        usedList.push({ origNum: i + 1, item: selectedItems[i] });
+      }
+    }
+
+    var canvas = document.createElement('canvas');
+    var rowH = 26;
+    canvas.width = 440;
+    canvas.height = 385 + usedList.length * rowH;
+    var ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('⚓ 黃金梅利號・6×6 補給擺法（第 ' + (currentSolIdx + 1) + ' 組）', 20, 32);
+
+    var startX = 58, startY = 50, size = 50, gap = 4;
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        var x = startX + c * (size + gap);
+        var y = startY + r * (size + gap);
+        var cellData = snap[r][c];
+        ctx.fillStyle = cellData ? cellData.color : '#1e293b';
+        ctx.fillRect(x, y, size, size);
+        if (cellData) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText('#' + cellData.num, x + 14, y + 31);
+        }
+      }
+    }
+
+    var listY = 395;
+    ctx.font = '14px sans-serif';
+    for (var j = 0; j < usedList.length; j++) {
+      var origNum = usedList[j].origNum;
+      var it = usedList[j].item;
+      ctx.fillStyle = it.must ? '#d97706' : it.color;
+      ctx.fillRect(24, listY + j * rowH - 13, 16, 16);
+      ctx.fillStyle = it.must ? '#fbbf24' : '#f8fafc';
+      var statLabel = it.stat ? ('【' + it.stat + '】') : '';
+      var mustLabel = it.must ? ' ★必放' : '';
+      ctx.fillText('#' + origNum + ' ： ' + it.name + ' ' + statLabel + mustLabel, 48, listY + j * rowH);
+    }
+
+    var link = document.createElement('a');
+    link.download = '黃金梅利號_補給擺法.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+
+
+  var uploadedImages = [];
+  var curImgIdx = 0;
+
+  function handleFile(e) {
+    var files = e.target.files;
+    if (!files || files.length === 0) return;
+    for (var i = 0; i < files.length; i++) {
+      (function(file) {
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          uploadedImages.push(ev.target.result);
+          curImgIdx = uploadedImages.length - 1;
+          refreshImgUI();
+        };
+        reader.readAsDataURL(file);
+      })(files[i]);
+    }
+  }
+
+  function refreshImgUI() {
+    var wrap = document.getElementById('imgWrapper');
+    var nav = document.getElementById('imgNavBar');
+    var zoom = document.getElementById('zoomBar');
+    if (uploadedImages.length === 0) {
+      wrap.style.display = 'none';
+      nav.style.display = 'none';
+      zoom.style.display = 'none';
+      return;
+    }
+    wrap.style.display = 'block';
+    nav.style.display = 'flex';
+    zoom.style.display = 'flex';
+    document.getElementById('previewImg').src = uploadedImages[curImgIdx];
+    document.getElementById('imgPageLabel').textContent = '第 ' + (curImgIdx + 1) + ' / ' + uploadedImages.length + ' 張';
+  }
+
+  function switchImg(delta) {
+    if (uploadedImages.length === 0) return;
+    curImgIdx = (curImgIdx + delta + uploadedImages.length) % uploadedImages.length;
+    refreshImgUI();
+  }
+
+  function removeImage() {
+    if (uploadedImages.length === 0) return;
+    uploadedImages.splice(curImgIdx, 1);
+    if (curImgIdx >= uploadedImages.length) curImgIdx = Math.max(0, uploadedImages.length - 1);
+    refreshImgUI();
+  }
+
+  function toggleCollapse() {
+    var wrap = document.getElementById('imgWrapper');
+    if (uploadedImages.length === 0) return;
+    wrap.style.display = (wrap.style.display === 'none') ? 'block' : 'none';
+  }
+
+  function updateZoom(val) {
+    document.getElementById('zoomLabelTop').textContent = val + '%';
+    document.getElementById('zoomLabelBottom').textContent = val + '%';
+    document.getElementById('previewImg').style.transform = 'scale(' + (val / 100) + ')';
+  }
+
+  function startStaminaTimer() {
+    var cur = parseInt(document.getElementById('curStaminaInput').value, 10);
+    var box = document.getElementById('staminaStatusText');
+    if (isNaN(cur) || cur < 0 || cur >= 200) {
+      box.style.display = 'block';
+      box.textContent = '⚠️ 請輸入 0 ～ 199 之間的目前體力數值！';
+      return;
+    }
+    var needMins = (200 - cur) * 4;
+    var fullDate = new Date(Date.now() + needMins * 60000 + 8 * 3600000);
+    var hh = String(fullDate.getUTCHours()).padStart(2, '0');
+    var mm = String(fullDate.getUTCMinutes()).padStart(2, '0');
+    box.style.display = 'block';
+    box.textContent = '⏳ 距離回滿（200點）還需 ' + Math.floor(needMins / 60) + ' 小時 ' + (needMins % 60) + ' 分（預計台灣時間 ' + hh + ':' + mm + ' 回滿）';
+  }
+
+  function resetStaminaTimer() {
+    document.getElementById('curStaminaInput').value = '';
+    document.getElementById('staminaStatusText').style.display = 'none';
+  }
+  var ALL_GUIDE_HEROES = [
+    { name: '自由鬥士', alias: [], color: '#fbbf24' },
+    { name: '過江龍', alias: [], color: '#fbbf24' },
+    { name: '探案雙子星', alias: ['雙子'], color: '#fbbf24' },
+    { name: '霧隱千代', alias: ['千代'], color: '#fbbf24' },
+    { name: '蘭博', alias: [], color: '#38bdf8' },
+    { name: '雷教授', alias: ['老雷'], color: '#38bdf8' },
+    { name: '永生老喬', alias: ['老喬'], color: '#38bdf8' },
+    { name: '戰鬥大帝', alias: [], color: '#38bdf8' },
+    { name: '大嘴山姆', alias: ['山姆'], color: '#38bdf8' },
+    { name: '鐵肘老大', alias: [], color: '#38bdf8' },
+    { name: '北境大帝', alias: [], color: '#38bdf8' },
+    { name: '巨石綠魔', alias: [], color: '#38bdf8' },
+    { name: '機器屠夫', alias: [], color: '#38bdf8' },
+    { name: '變形Y哥', alias: [], color: '#38bdf8' },
+    { name: '小丑傑克', alias: [], color: '#38bdf8' },
+    { name: '鬼火傑森', alias: [], color: '#38bdf8' },
+    { name: '一龍', alias: [], color: '#38bdf8' },
+    { name: '巫師老侃', alias: ['老侃'], color: '#6ee7b7' },
+    { name: '蜜雪兒', alias: [], color: '#6ee7b7' },
+    { name: '李忠誠', alias: [], color: '#6ee7b7' },
+    { name: '機修羅莉', alias: [], color: '#6ee7b7' },
+    { name: '神父歐瑪', alias: [], color: '#6ee7b7' },
+    { name: '米婭', alias: [], color: '#6ee7b7' },
+    { name: '戴安娜', alias: [], color: '#6ee7b7' },
+    { name: '秦璃', alias: [], color: '#6ee7b7' },
+    { name: '修女瑟琳娜', alias: ['瑟琳娜'], color: '#6ee7b7' },
+    { name: '李追遠', alias: [], color: '#6ee7b7' },
+    { name: '噴火莉莉', alias: ['莉莉'], color: '#c084fc' },
+    { name: '海森堡', alias: [], color: '#c084fc' },
+    { name: '重炮瓊斯', alias: ['瓊斯'], color: '#c084fc' },
+    { name: '騎士瑞文', alias: ['瑞文'], color: '#c084fc' },
+    { name: '小飛俠', alias: [], color: '#94a3b8' },
+    { name: '賞金獵人', alias: [], color: '#94a3b8' }
+  ];
+
+
+  function initHeroTagCloud() {
+    var cloud = document.getElementById('heroTagCloud');
+    if (!cloud) return;
+    var html = '';
+    for (var i = 0; i < ALL_GUIDE_HEROES.length; i++) {
+      var h = ALL_GUIDE_HEROES[i];
+      var displayName = h.alias.length > 0 ? (h.name + '(' + h.alias[0] + ')') : h.name;
+      html += '<button type="button" onclick="quickPickHero(\'' + h.name + '\')" style="background:#0f172a; border:1px solid ' + h.color + '; color:' + h.color + '; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:bold;">' + displayName + '</button>';
+    }
+    cloud.innerHTML = html;
+  }
+
+  function quickPickHero(name) {
+    var input = document.getElementById('heroGuideSearchInput');
+    if (input) input.value = name;
+    searchHeroGuide(name);
+  }
+
+  function clearHeroSearch() {
+    var input = document.getElementById('heroGuideSearchInput');
+    var resBox = document.getElementById('heroSearchResultBox');
+    if (input) input.value = '';
+    if (resBox) {
+      resBox.style.display = 'none';
+      resBox.innerHTML = '';
+    }
+  }
+
+  function searchHeroGuide(keyword) {
+    var resBox = document.getElementById('heroSearchResultBox');
+    if (!resBox) return;
+    var kw = (keyword || '').trim();
+    if (!kw) {
+      resBox.style.display = 'none';
+      resBox.innerHTML = '';
+      return;
+    }
+
+    // 找出該角色對應的所有別名關鍵字（例如搜「自由鬥士」會同時抓出「過江龍」）
+    var terms = [kw];
+    for (var i = 0; i < ALL_GUIDE_HEROES.length; i++) {
+      var h = ALL_GUIDE_HEROES[i];
+      if (h.name.indexOf(kw) !== -1 || kw.indexOf(h.name) !== -1 || h.alias.some(function(a) { return a.indexOf(kw) !== -1 || kw.indexOf(a) !== -1; })) {
+        terms.push(h.name);
+        for (var a = 0; a < h.alias.length; a++) terms.push(h.alias[a]);
+      }
+    }
+
+    function matchText(txt) {
+      for (var t = 0; t < terms.length; t++) {
+        if (txt.indexOf(terms[t]) !== -1) return true;
+      }
+      return false;
+    }
+
+    var matches = [];
+    var pageGuides = document.getElementById('pageGuides');
+    var sections = pageGuides.querySelectorAll('section');
+
+    // 從第 2 張卡片開始掃描（跳過搜尋器本身）
+    for (var s = 1; s < sections.length; s++) {
+      var secTitleEl = sections[s].querySelector('h2');
+      var secTitle = secTitleEl ? secTitleEl.textContent.trim() : '攻略區塊';
+      var itemsHtml = [];
+
+      // 1. 掃描英雄專屬配裝卡 (.hero-card)
+      var heroCards = sections[s].querySelectorAll('.hero-card');
+      for (var c = 0; c < heroCards.length; c++) {
+        if (matchText(heroCards[c].textContent)) {
+          itemsHtml.push('<div style="margin-bottom:6px;">' + heroCards[c].innerHTML + '</div>');
+        }
+      }
+
+      // 2. 掃描表格列 (tr)
+      var rows = sections[s].querySelectorAll('tbody tr');
+      for (var r = 0; r < rows.length; r++) {
+        if (matchText(rows[r].textContent)) {
+          var tds = rows[r].querySelectorAll('td');
+          var rowStr = [];
+          for (var d = 0; d < tds.length; d++) rowStr.push(tds[d].innerHTML);
+          itemsHtml.push('<div style="background:#0f172a; border-left:3px solid #fbbf24; padding:6px 9px; border-radius:6px; margin-bottom:6px;">' + rowStr.join(' ｜ ') + '</div>');
+        }
+      }
+
+      // 3. 掃描條列重點 (li) 與環境區塊
+      var lis = sections[s].querySelectorAll('li');
+      for (var l = 0; l < lis.length; l++) {
+        if (matchText(lis[l].textContent)) {
+          itemsHtml.push('<div style="background:#0f172a; border-left:3px solid #38bdf8; padding:6px 9px; border-radius:6px; margin-bottom:6px;">• ' + lis[l].innerHTML + '</div>');
+        }
+      }
+
+      // 4. 掃描獨立 div 區塊（如 S4 陣容環境大洗牌）
+      var infoDivs = sections[s].querySelectorAll('div[style*="border-radius:8px"]');
+      for (var v = 0; v < infoDivs.length; v++) {
+        if (!infoDivs[v].classList.contains('hero-card') && matchText(infoDivs[v].textContent)) {
+          itemsHtml.push('<div style="background:#0f172a; border-left:3px solid #34d399; padding:6px 9px; border-radius:6px; margin-bottom:6px;">' + infoDivs[v].innerHTML + '</div>');
+        }
+      }
+
+      if (itemsHtml.length > 0) {
+        matches.push('<div style="margin-bottom:10px;"><div style="color:#fbbf24; font-weight:bold; font-size:0.84rem; margin-bottom:4px;">📌 來源：' + secTitle + '</div>' + itemsHtml.join('') + '</div>');
+      }
+    }
+
+    resBox.style.display = 'block';
+    if (matches.length === 0) {
+      resBox.innerHTML = '<div style="color:#fca5a5;">⚠️ 找不到包含「<b>' + kw + '</b>」的相關攻略，請點擊上方角色標籤或更換關鍵字。</div>';
+    } else {
+      // 將符合的關鍵字標亮成金底黑字
+      var combined = matches.join('');
+      for (var k = 0; k < terms.length; k++) {
+        if (terms[k].length >= 2) {
+          var re = new RegExp('(' + terms[k] + ')', 'g');
+          combined = combined.replace(re, '<mark style="background:#fbbf24; color:#0b1120; padding:0 3px; border-radius:3px; font-weight:bold;">$1</mark>');
+        }
+      }
+      resBox.innerHTML = '<div style="color:#6ee7b7; font-weight:bold; margin-bottom:8px;">✅ 已為你彙整「' + kw + '」的所有相關攻略：</div>' + combined;
+    }
+    scatterPageWatermarks();
+  }
+
+  initHeroTagCloud();
+
+  function toggleGuideCard(bodyId, headerEl) {
+    var body = document.getElementById(bodyId);
+    if (!body) return;
+    var isHidden = (body.style.display === 'none' || body.style.display === '');
+    body.style.display = isHidden ? 'block' : 'none';
+    var btn = headerEl.querySelector('.toggle-btn');
+    if (btn) {
+      var isQuery = (bodyId === 'guideBody4');
+      btn.textContent = isHidden ? '收合內容 ▲' : (isQuery ? '展開查詢 ▼' : '展開閱讀 ▼');
+    }
+    scatterPageWatermarks();
+  }
+
+  var watermarkTimer = null;
+  function scatterPageWatermarks() {
+    var layer = document.getElementById('watermarkLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    var count = 18;
+    for (var i = 0; i < count; i++) {
+      var span = document.createElement('div');
+      span.textContent = 'Donny';
+      span.style.position = 'absolute';
+      span.style.top = (Math.random() * 94).toFixed(2) + '%';
+      span.style.left = (Math.random() * 88).toFixed(2) + '%';
+      var angle = -35 + Math.floor(Math.random() * 50);
+      var scale = (0.9 + Math.random() * 0.45).toFixed(2);
+      span.style.transform = 'rotate(' + angle + 'deg) scale(' + scale + ')';
+      span.style.fontSize = '1.05rem';
+      span.style.fontWeight = '900';
+      span.style.letterSpacing = '1px';
+      span.style.color = '#ffffff';
+      layer.appendChild(span);
+    }
+  }
+
+  function triggerRandomWatermark() {
+    if (watermarkTimer) return;
+    watermarkTimer = setTimeout(function() {
+      scatterPageWatermarks();
+      watermarkTimer = null;
+    }, 180);
+  }
+
+  window.addEventListener('scroll', triggerRandomWatermark, { passive: true });
+  window.addEventListener('resize', triggerRandomWatermark, { passive: true });
+
+  scatterPageWatermarks();
+  renderWeeklySchedule();
+  renderShapeGrid();
+  renderEmptyBoard();
+  renderPresetPreview();
+  updateHub();
+  setInterval(updateHub, 1000);
+  // ===== 繁中 ⇄ 日文 全站自動翻譯引擎（支援第二頁補給器 ＆ 第三頁全攻略圖鑑） =====
+  var ZH_TO_JA_DICT = [
+    // 標題與介面按鈕
+    ['角色專屬攻略一鍵搜尋（點選下方名字或輸入查詢）', 'キャラ別攻略一括検索（下の名前をタップまたは入力）'],
+    ['輸入角色名稱（例如：蘭博、自由鬥士、海森堡...）', 'キャラ名を入力（例：ランボー、自由の戦士、ハイゼンベルク...）'],
+    ['圖鑑已收錄角色（點擊直接查看該角色完整攻略）：', '収録キャラ一覧（タップで詳細攻略を表示）：'],
+    ['已為你彙整「', '「'],
+    ['」的所有相關攻略：', '」の関連攻略まとめ：'],
+    ['找不到包含「', '「'],
+    ['」的相關攻略，請點擊上方角色標籤或更換關鍵字。', '」を含む攻略が見つかりません。上のタグを選択してください。'],
+    ['來源：', '出典：'],
+    ['清除', 'クリア'],
+    ['展開閱讀 ▼', '詳細を開く ▼'],
+    ['收合內容 ▲', '閉じる ▲'],
+    ['展開查詢 ▼', '一覧を開く ▼'],
+    // 圖鑑五大標題
+    ['S4 賽季環境、商船排程與海獸養成', 'S4 シーズン環境・商船日程・海獣育成'],
+    ['S4 垃圾回收廠、屬性效益與英雄補給搭配', 'S4 リサイクル工場・ステータス効率・補給編成'],
+    ['聯盟 BOSS 推薦陣容與打法速查（週一四海豚／週二五鯊魚）', '連盟BOSSおすすめ編成（月木イルカ／火金サメ）'],
+    ['角色配裝與養成圖鑑（勳章／晶片／裝備）', 'キャラ装備・育成図鑑（勲章／チップ／装備）'],
+    ['角色升星門檻與家園生產紫卡速查', '星上げライン＆拠点生産SRキャラ早見表'],
+    // 篩選按鈕
+    ['全部 (13)', 'すべて (13)'],
+    ['一、核心輸出 (5)', '一、メイン火力 (5)'],
+    ['二、前排坦克 (5)', '二、前衛タンク (5)'],
+    ['三、輔助控場 (3)', '三、補助・妨害 (3)'],
+    // 第二頁 6x6 補給器介面
+    ['＋ 匯入背包截圖', '＋ バッグ画像読込'],
+    ['收合 / 展開截圖', '画像開閉'],
+    ['移除此張', '画像削除'],
+    ['上一張', '前へ'],
+    ['下一張', '次へ'],
+    ['💾 存為組合1', '💾 編成1保存'],
+    ['📂 讀組合1', '📂 編成1読込'],
+    ['💾 存為組合2', '💾 編成2保存'],
+    ['📂 讀組合2', '📂 編成2読込'],
+    ['🗑 清除組合', '🗑 履歴削除'],
+    ['⚡ 計算 36 格全滿擺法', '⚡ 36マス完全配置を計算'],
+    ['清空', 'リセット'],
+    ['◀ 上一組', '◀ 前パターン'],
+    ['下一組 ▶', '次パターン ▶'],
+    ['🖼 生成擺法圖片（含編號對照表）', '🖼 配置画像を保存（番号表付）'],
+    ['請先點選上方補給形狀再按計算', '上のブロックを選択して計算を押してください'],
+    ['選擇詞條（選填）', 'ステータス選択（任意）'],
+    ['☆ 設為必放', '☆ 必須に設定'],
+    ['★ 已設為必放（同色優先）', '★ 必須設定済（優先配置）'],
+    ['移除', '削除'],
+    ['（尚未儲存）', '（未保存）'],
+    // 角色名稱（32位）
+    ['自由鬥士', '自由の戦士'],
+    ['過江龍', '過江龍'],
+    ['探案雙子星', '探偵ツインズ'],
+    ['霧隱千代', '霧隠千代'],
+    ['千代', '千代'],
+    ['蘭博', 'ランボー'],
+    ['雷教授', '雷教授'],
+    ['老雷', '雷教授'],
+    ['永生老喬', '不滅のジョージ'],
+    ['老喬', 'ジョージ'],
+    ['大嘴山姆', 'ビッグマウス・サム'],
+    ['山姆', 'サム'],
+    ['戰鬥大帝', 'バトルエンペラー'],
+    ['鐵肘老大', 'アイアンエルボー'],
+    ['北境大帝', '北境の帝王'],
+    ['巨石綠魔', 'ストーンゴブリン'],
+    ['機器屠夫', 'メカブッチャー'],
+    ['變形Y哥', 'トランスY'],
+    ['小丑傑克', 'ジョーカー・ジャック'],
+    ['鬼火傑森', 'ゴースト・ジェイソン'],
+    ['一龍', 'イーロン'],
+    ['巫師老侃', '賢者ロカン'],
+    ['老侃', 'ロカン'],
+    ['蜜雪兒', 'ミシェル'],
+    ['李忠誠', 'リー・チュンチェン'],
+    ['機修羅莉', 'メカニック・ロリ'],
+    ['神父歐瑪', 'オマール神父'],
+    ['米婭', 'ミア'],
+    ['戴安娜', 'ダイアナ'],
+    ['秦璃', 'チン・リー'],
+    ['修女瑟琳娜', 'シスター・セリーナ'],
+    ['瑟琳娜', 'セリーナ'],
+    ['李追遠', 'リー・ジュイユエン'],
+    ['噴火莉莉', 'フレイム・リリー'],
+    ['莉莉', 'リリー'],
+    ['海森堡', 'ハイゼンベルク'],
+    ['重炮瓊斯', 'ヘビー・ジョーンズ'],
+    ['瓊斯', 'ジョーンズ'],
+    ['騎士瑞文', 'ナイト・リヴェン'],
+    ['瑞文', 'リヴェン'],
+    ['小飛俠', 'ピーターパン'],
+    ['賞金獵人', 'バウンティハンター'],
+    // 18種補給詞條與核心術語
+    ['競技增傷', '競技ダメージ増加'],
+    ['競技減傷', '競技ダメージ軽減'],
+    ['護甲增強', '装甲強化'],
+    ['抗性增強', '耐性強化'],
+    ['技能強度', 'スキル強度'],
+    ['攻擊破除', '攻撃ブレイク'],
+    ['技強破除', 'スキルブレイク'],
+    ['護甲穿透', '装甲貫通'],
+    ['抗性穿透', '耐性貫通'],
+    ['固傷增加', '固定ダメ増加'],
+    ['固傷減少', '固定ダメ軽減'],
+    ['攻擊速度', '攻撃速度'],
+    ['高傷防禦', '高ダメ防御'],
+    ['低傷增強', '低ダメ強化'],
+    ['攻擊加成', '攻撃力UP'],
+    ['生命加成', 'HP UP'],
+    ['防禦加成', '防御力UP'],
+    ['暴擊傷害', '会心ダメージ'],
+    ['技能傷害', 'スキルダメージ'],
+    ['普攻傷害', '通常攻撃ダメ'],
+    ['傷害減免', 'ダメージ軽減'],
+    ['治療加成', '治癒効果UP'],
+    ['暴擊率', '会心率'],
+    ['壓制', '制圧'],
+    ['威懾', '威圧'],
+    ['生命', 'HP'],
+    ['攻擊', '攻撃'],
+    ['藍血鱟', 'カブトガニ'],
+    ['裝甲螯蟹', 'アーマークラブ'],
+    ['音波海豚', 'ソニックイルカ'],
+    ['機械章魚', 'メカオクトパス'],
+    ['海豚 BOSS', 'イルカBOSS'],
+    ['鯊魚 BOSS', 'サメBOSS'],
+    ['徽章詞條：', '勲章ステータス：'],
+    ['晶片搭配：', 'チップ編成：'],
+    ['裝備重點：', '装備ポイント：']
+  ];
+
+  function translateTextStr(str, toJa) {
+    if (!toJa || !str) return str;
+    var out = str;
+    for (var i = 0; i < ZH_TO_JA_DICT.length; i++) {
+      var zh = ZH_TO_JA_DICT[i][0];
+      var ja = ZH_TO_JA_DICT[i][1];
+      if (out.indexOf(zh) !== -1) {
+        out = out.split(zh).join(ja);
+      }
+    }
+    return out;
+  }
+
+  function applyDomLanguage(lang) {
+    var toJa = (lang === 'ja');
+    var containers = [document.getElementById('pageSupply'), document.getElementById('pageGuides')];
+    for (var c = 0; c < containers.length; c++) {
+      var root = containers[c];
+      if (!root) continue;
+
+      // 1. 翻譯輸入框 placeholder
+      var inputs = root.querySelectorAll('input[placeholder]');
+      for (var p = 0; p < inputs.length; p++) {
+        if (!inputs[p].hasAttribute('data-orig-ph')) {
+          inputs[p].setAttribute('data-orig-ph', inputs[p].getAttribute('placeholder'));
+        }
+        var origPh = inputs[p].getAttribute('data-orig-ph');
+        inputs[p].setAttribute('placeholder', toJa ? translateTextStr(origPh, true) : origPh);
+      }
+
+      // 2. 走訪所有純文字節點進行雙向無損切換
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue || !node.nodeValue.trim()) continue;
+        if (node._origZh === undefined) {
+          node._origZh = node.nodeValue;
+        }
+        node.nodeValue = toJa ? translateTextStr(node._origZh, true) : node._origZh;
+      }
+    }
+  }
+
+  // 覆寫原本的 setLanguage 與 searchHeroGuide，讓日文模式下搜尋與渲染即時生效
+  var _origSetLanguage = setLanguage;
+  setLanguage = function(lang) {
+    _origSetLanguage(lang);
+    applyDomLanguage(lang);
+  };
+
+  var _origSearchHeroGuide = searchHeroGuide;
+  searchHeroGuide = function(keyword) {
+    // 若在日文模式下點擊日文標籤，轉回對應中文原名執行精準比對
+    var mappedKw = keyword;
+    for (var i = 0; i < ALL_GUIDE_HEROES.length; i++) {
+      var h = ALL_GUIDE_HEROES[i];
+      if (translateTextStr(h.name, true) === keyword) {
+        mappedKw = h.name;
+        break;
+      }
+    }
+    _origSearchHeroGuide(mappedKw);
+    if (currentLang === 'ja') {
+      var resBox = document.getElementById('heroSearchResultBox');
+      if (resBox && resBox.style.display !== 'none') {
+        resBox.innerHTML = translateTextStr(resBox.innerHTML, true);
+      }
+    }
+  };
+
+  // ===== 每日官網打卡自動彈出小視窗控制（台灣 00:00 重置） =====
+  function getTwTodayStr() {
+    var twNow = new Date(Date.now() + 8 * 3600000);
+    return twNow.getUTCFullYear() + '-' +
+           String(twNow.getUTCMonth() + 1).padStart(2, '0') + '-' +
+           String(twNow.getUTCDate()).padStart(2, '0');
+  }
+
+  function checkAndShowCheckinModal() {
+    var modal = document.getElementById('checkinModalOverlay');
+    if (!modal) return;
+    var todayStr = getTwTodayStr();
+    var doneDate = localStorage.getItem('gm_checkin_date');
+    if (doneDate !== todayStr) {
+      var box = document.getElementById('modalCheckinNoRemind');
+      if (box) box.checked = false;
+      modal.style.display = 'flex';
+    }
+  }
+
+  function closeCheckinModal() {
+    var box = document.getElementById('modalCheckinNoRemind');
+    var todayStr = getTwTodayStr();
+    if (box && box.checked) {
+      localStorage.setItem('gm_checkin_date', todayStr);
+      var topChk = document.getElementById('dailyCheckinDone');
+      if (topChk) topChk.checked = true;
+    }
+    var modal = document.getElementById('checkinModalOverlay');
+    if (modal) modal.style.display = 'none';
+  }
+
+  setTimeout(checkAndShowCheckinModal, 200);
+  setInterval(function() {
+    var todayStr = getTwTodayStr();
+    if (localStorage.getItem('gm_checkin_date') !== todayStr && window._lastCheckedDate && window._lastCheckedDate !== todayStr) {
+      checkAndShowCheckinModal();
+    }
+    window._lastCheckedDate = todayStr;
+  }, 10000);
+
+function filterHeroCards(role, btn) {
+  document.querySelectorAll('#heroFilterBar button').forEach(b => b.classList.remove('primary'));
+  if (btn) btn.classList.add('primary');
+
+  document.querySelectorAll('#heroCardList .hero-card').forEach(card => {
+    const cardRole = card.getAttribute('data-role');
+    card.style.display = (role === 'all' || cardRole === role) ? 'block' : 'none';
+  });
+}
+
+function findBestWithMissingShapes(items) {
+  var ALL_SHAPES = [
+    { name: '4格-橫條', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3}] },
+    { name: '4格-直條', cells: [{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:3,c:0}] },
+    { name: '4格-正方', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:0},{r:1,c:1}] },
+    { name: '4格-T下', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:1}] },
+    { name: '4格-T右', cells: [{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:2,c:0}] },
+    { name: '4格-T上', cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { name: '4格-T左', cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:2,c:1}] },
+    { name: '4格-S橫', cells: [{r:0,c:1},{r:0,c:2},{r:1,c:0},{r:1,c:1}] },
+    { name: '4格-Z豎', cells: [{r:0,c:1},{r:1,c:0},{r:1,c:1},{r:2,c:0}] },
+    { name: '4格-Z橫', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:1},{r:1,c:2}] },
+    { name: '4格-S豎', cells: [{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:2,c:1}] },
+    { name: '4格-橫右下', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:2}] },
+    { name: '4格-豎右上', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:0},{r:2,c:0}] },
+    { name: '4格-橫上左', cells: [{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { name: '4格-豎左上', cells: [{r:0,c:1},{r:1,c:1},{r:2,c:0},{r:2,c:1}] },
+    { name: '4格-橫左下', cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:0}] },
+    { name: '4格-豎右下', cells: [{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:2,c:1}] },
+    { name: '4格-橫上右', cells: [{r:0,c:2},{r:1,c:0},{r:1,c:1},{r:1,c:2}] },
+    { name: '4格-豎右上2', cells: [{r:0,c:0},{r:0,c:1},{r:1,c:1},{r:2,c:1}] }
+  ];
+
+  // 快速檢查所有連通空格大小，若有 1 格或 2 格的死角直接剪枝
+  function hasTinyHole(board) {
+    var vis = [];
+    for (var r = 0; r < 6; r++) vis.push([false,false,false,false,false,false]);
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        if (board[r][c] === null && !vis[r][c]) {
+          var q = [[r, c]], cnt = 0;
+          vis[r][c] = true;
+          while (q.length > 0) {
+            var cur = q.shift();
+            cnt++;
+            var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (var d = 0; d < 4; d++) {
+              var nr = cur[0] + dirs[d][0], nc = cur[1] + dirs[d][1];
+              if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6 && board[nr][nc] === null && !vis[nr][nc]) {
+                vis[nr][nc] = true;
+                q.push([nr, nc]);
+              }
+            }
+          }
+          if (cnt < 3) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  var g = [];
+  for (var r = 0; r < 6; r++) g.push([null, null, null, null, null, null]);
+  var validPartials = [];
+  var searchSteps = 0;
+
+  // 收集各種不同填滿格數（且沒有 1~2 格碎洞）的合法殘局
+  function searchPartial(idx, filled) {
+    if (searchSteps++ > 35000 || validPartials.length >= 120) return;
+    if (idx >= items.length) {
+      if (filled > 0 && !hasTinyHole(g)) {
+        var copy = [];
+        for (var r = 0; r < 6; r++) copy.push(g[r].slice());
+        validPartials.push({ filled: filled, board: copy });
+      }
+      return;
+    }
+    var item = items[idx];
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        var ok = true;
+        for (var k = 0; k < item.cells.length; k++) {
+          var nr = r + item.cells[k].r, nc = c + item.cells[k].c;
+          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || g[nr][nc] !== null) { ok = false; break; }
+        }
+        if (ok) {
+          for (var k = 0; k < item.cells.length; k++) {
+            g[r + item.cells[k].r][c + item.cells[k].c] = { num: item.origNum, color: item.color };
+          }
+          searchPartial(idx + 1, filled + item.cells.length);
+          for (var k = 0; k < item.cells.length; k++) {
+            g[r + item.cells[k].r][c + item.cells[k].c] = null;
+          }
+        }
+      }
+    }
+    if (!item.must) searchPartial(idx + 1, filled);
+  }
+
+  searchPartial(0, 0);
+  if (validPartials.length === 0) return null;
+
+  // 依照「塞入現有方塊最多格數」由高到低排序，優先嘗試補最少塊的方案
+  validPartials.sort(function(a, b) { return b.filled - a.filled; });
+
+  function fillHoles(board, addedList) {
+    if (hasTinyHole(board)) return null;
+    var firstR = -1, firstC = -1;
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        if (board[r][c] === null) { firstR = r; firstC = c; break; }
+      }
+      if (firstR !== -1) break;
+    }
+    if (firstR === -1) return addedList;
+
+    for (var s = 0; s < ALL_SHAPES.length; s++) {
+      var shape = ALL_SHAPES[s];
+      for (var anchor = 0; anchor < shape.cells.length; anchor++) {
+        var baseR = firstR - shape.cells[anchor].r;
+        var baseC = firstC - shape.cells[anchor].c;
+        var ok = true;
+        for (var k = 0; k < shape.cells.length; k++) {
+          var nr = baseR + shape.cells[k].r, nc = baseC + shape.cells[k].c;
+          if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || board[nr][nc] !== null) { ok = false; break; }
+        }
+        if (ok) {
+          var tag = '補' + (addedList.length + 1);
+          for (var k = 0; k < shape.cells.length; k++) {
+            board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = {
+              num: tag,
+              color: 'rgba(245, 158, 11, 0.35); border: 2px dashed #fbbf24'
+            };
+          }
+          var res = fillHoles(board, addedList.concat([shape.name]));
+          if (res) return res;
+          for (var k = 0; k < shape.cells.length; k++) {
+            board[baseR + shape.cells[k].r][baseC + shape.cells[k].c] = null;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  for (var i = 0; i < validPartials.length; i++) {
+    var cand = validPartials[i].board;
+    var missing = fillHoles(cand, []);
+    if (missing) {
+      var counts = {};
+      missing.forEach(function(n) { counts[n] = (counts[n] || 0) + 1; });
+      var summary = Object.keys(counts).map(function(k) {
+        return '【' + k + ' ×' + counts[k] + '】';
+      }).join('、');
+      return { grid: cand, missingSummary: summary };
+    }
+  }
+  return null;
+}
+
+/* === 全網頁全局字體大小控制與永久記憶（頂部導覽列置中版） === */
+(function initGlobalFontSize() {
+  var STORAGE_KEY = 'merry_global_font_percent_v1';
+  var curPercent = 100;
+  try {
+    var saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+    if (saved >= 70 && saved <= 180) curPercent = saved;
+  } catch (e) {}
+
+  function applyGlobalFont(percent) {
+    var allEls = document.querySelectorAll('body *:not(script):not(style)');
+    allEls.forEach(function(el) {
+      if (el.closest('#globalFontBar') || el.classList.contains('cell')) return;
+      if (!el.dataset.origFs) {
+        var fs = window.getComputedStyle(el).fontSize;
+        if (fs) el.dataset.origFs = parseFloat(fs);
+      }
+      if (el.dataset.origFs) {
+        if (percent === 100) {
+          el.style.fontSize = '';
+        } else {
+          el.style.fontSize = (parseFloat(el.dataset.origFs) * (percent / 100)).toFixed(1) + 'px';
+        }
+      }
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, String(percent));
+    } catch (e) {}
+  }
+
+  var bar = document.createElement('div');
+  bar.id = 'globalFontBar';
+  bar.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.45);margin:0 auto;flex-wrap:nowrap;';
+
+  var btnStyle = 'padding:2px 7px;border-radius:999px;border:1px solid rgba(148,163,184,0.4);background:#1e293b;color:#f8fafc;cursor:pointer;font-size:12px;font-weight:bold;white-space:nowrap;';
+
+  var btnMinus = document.createElement('button');
+  btnMinus.type = 'button';
+  btnMinus.textContent = '字-';
+  btnMinus.style.cssText = btnStyle;
+
+  var label = document.createElement('span');
+  label.style.cssText = 'color:#fbbf24;font-size:12px;font-weight:bold;min-width:36px;text-align:center;white-space:nowrap;';
+  label.textContent = curPercent + '%';
+
+  var btnPlus = document.createElement('button');
+  btnPlus.type = 'button';
+  btnPlus.textContent = '字+';
+  btnPlus.style.cssText = btnStyle;
+
+  var btnReset = document.createElement('button');
+  btnReset.type = 'button';
+  btnReset.textContent = '重設';
+  btnReset.style.cssText = btnStyle + 'color:#fbbf24;border-color:rgba(251,191,36,0.5);';
+
+  btnMinus.onclick = function() {
+    curPercent = Math.max(75, curPercent - 5);
+    label.textContent = curPercent + '%';
+    applyGlobalFont(curPercent);
+  };
+
+  btnPlus.onclick = function() {
+    curPercent = Math.min(160, curPercent + 5);
+    label.textContent = curPercent + '%';
+    applyGlobalFont(curPercent);
+  };
+
+  btnReset.onclick = function() {
+    curPercent = 100;
+    label.textContent = '100%';
+    applyGlobalFont(100);
+  };
+
+  bar.appendChild(btnMinus);
+  bar.appendChild(label);
+  bar.appendChild(btnPlus);
+  bar.appendChild(btnReset);
+
+  // 自動尋找包含「繁體中文」按鈕的頂部導覽列，並插入在中間位置
+  var langBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+    return b.textContent.indexOf('繁體中文') !== -1;
+  });
+
+  if (langBtn && langBtn.parentElement && langBtn.parentElement.parentElement) {
+    var langGroup = langBtn.parentElement;
+    var headerBar = langGroup.parentElement;
+    headerBar.style.flexWrap = 'wrap';
+    headerBar.style.gap = '8px';
+    headerBar.insertBefore(bar, langGroup);
+  } else {
+    bar.style.cssText += 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:998;';
+    document.body.appendChild(bar);
+  }
+
+  if (curPercent !== 100) {
+    applyGlobalFont(curPercent);
+  }
+})();
+
+/* === 全站新增攻略與介面自動雙語（繁中 / 日文）完整同步 === */
+(function initAutoJaTranslation() {
+  var PAIRS = [
+    // 截圖補齊：S4 回收工廠下半部（機率表與屬性門檻）
+    ['普通生產：每累積 ', '通常生産：'],
+    [' 點進度可進行 1 次普通生產。', ' Pt 蓄積ごとに1回実行可能。'],
+    ['高級生產：每完成 10 次普通生產，額外觸發 ', '高級生産：通常生産を10回行うごとに追加で'],
+    [' 次高級生產（不消耗進度）。即每 1,000 點＝10 次普通＋1 次高級。', ' 回発動（Pt消費なし）。つまり 1,000 Pt ＝ 通常10回＋高級1回。'],
+    ['藍5星 → 紫4星 → 紫5星 → 黃3星 → 黃4星 → 黃5星 → 紅1星 → 紅2星 → 紅3星 → 紅4星 → 紅5星', '青星5 → 紫星4 → 紫星5 → 黄星3 → 黄星4 → 黄星5 → 赤星1 → 赤星2 → 赤星3 → 赤星4 → 赤星5'],
+    ['普通生產機率', '通常生産確率'],
+    ['對應產出', '排出内容'],
+    ['高級生產機率', '高級生産確率'],
+    ['2 件史詩 4 星（紫4星）', 'SR 星4 ×2個（紫星4）'],
+    ['2 件史詩 5 星（紫5星）', 'SR 星5 ×2個（紫星5）'],
+    ['2 件傳說 3 星（黃3星）', 'SSR 星3 ×2個（黄星3）'],
+    ['4 件傳說 4 星（黃4星）', 'SSR 星4 ×4個（黄星4）'],
+    ['3 件傳說 5 星（黃5星）', 'SSR 星5 ×3個（黄星5）'],
+    ['三、屬性效益門檻與 18 種詞條篩選', '三、ステータス効率の目安と18種オプション厳選'],
+    ['制圧與威圧（最核心）：', '制圧と威圧（最重要）：'],
+    ['坦克優先「威圧」降傷，輸出選「制圧」增傷。制圧建議先堆至約 ', 'タンクは「威圧」で被ダメ軽減、アタッカーは「制圧」で与ダメ増加を優先。制圧はまず約 '],
+    ['（超過 2,020 點後每加 100 點增傷不到 1%），達標後改選同品質', '（2,020 Ptを超えると100 Ptあたりの与ダメ上昇が1%未満に低下）を目安に確保し、到達後は同レア度の'],
+    ['護甲與耐性強化：', '装甲と耐性強化：'],
+    ['看加成後的實際雙防，達到約 ', 'バフ込みの実数値で、約 '],
+    [' 即可，再往上邊際效益明顯降低。', ' に到達すれば十分。それ以上は効率が大きく低下します。'],
+    ['HP／攻撃／スキル強度：', 'HP／攻撃／スキル強度：'],
+    ['採獨立乘算，優先度僅次於增減傷。坦克主堆HP，輸出依主要傷害來源選攻撃或スキル強度。', '独立乗算のため、優先度は与ダメ増・被ダメ軽減の次。タンクはHP特化、アタッカーは主なダメージ源に合わせて攻撃またはスキル強度を選択。'],
+    ['其他低效益機制說明：', 'その他・効率の低いステータス解説：'],
+    ['・固傷增減：8 件紅 3 星固傷減免僅減 64 萬（對 500 萬傷害僅降 12.8%），遠不如同品質', '・固定ダメージ増減：赤星3の固定ダメージ軽減8個でも軽減量はわずか64万（500万ダメージに対して12.8%減のみ）で、同レア度の'],
+    ['輕（35%）。', '（35%軽減）に大きく劣ります。'],
+
+    // 1. 頂部字體控制與收合按鈕
+    ['字-', 'A-'],
+    ['字+', 'A+'],
+    ['重設', 'リセット'],
+    ['收合內容 ▲', '閉じる ▲'],
+    ['展開內容 ▼', '開く ▼'],
+
+    // 2. 補給排列計算機
+    ['點選新增補給（固定朝向）', '補給パーツ追加（回転不可）'],
+    ['計算 36 格全滿擺法', '36マス完全配置を計算'],
+    ['建議補齊擺法', '補充おすすめ配置'],
+    ['目前無法全滿，建議再補齊以下形狀即可湊滿 36 格：', '現在のパーツでは埋まりません。以下の形を追加すると36マス完成します：'],
+    ['必放方塊之間存在衝突或無法用標準形狀補齊，請減少必放數量！', '必須パーツ同士が重複しているか、標準パーツで補完できません。必須数を減らしてください！'],
+    ['4格-橫條', '4マス-横棒'], ['4格-直條', '4マス-縦棒'], ['4格-正方', '4マス-正方形'],
+    ['4格-T下', '4マス-T字(下)'], ['4格-T右', '4マス-T字(右)'], ['4格-T上', '4マス-T字(上)'], ['4格-T左', '4マス-T字(左)'],
+    ['4格-S橫', '4マス-S字(横)'], ['4格-Z豎', '4マス-Z字(縦)'], ['4格-Z橫', '4マス-Z字(横)'], ['4格-S豎', '4マス-S字(縦)'],
+    ['4格-橫右下', '4マス-L字(横右下)'], ['4格-豎右上', '4マス-L字(縦右上)'], ['4格-橫上左', '4マス-L字(横左上)'], ['4格-豎左上', '4マス-L字(縦左上)'],
+    ['4格-橫左下', '4マス-L字(横左下)'], ['4格-豎右下', '4マス-L字(縦右下)'], ['4格-橫上右', '4マス-L字(横右上)'], ['4格-豎右上2', '4マス-7字(縦右上)'],
+
+    // 3. 截圖一：週間軍備競爭日曆
+    ['訓練場優先', '訓練場優先'],
+    ['海獸育成優先', '海獣育成優先'],
+    ['訓練 ＞ 生產 ＞ 種田', '訓練 ＞ 生産 ＞ 採集'],
+    ['貿易・生產優先', '貿易・生産優先'],
+    ['鍛造優先', '鍛造優先'],
+    ['訓練・戰鬥優先', '訓練・戦闘優先'],
+    ['英雄經驗值優先', '英雄経験値優先'],
+
+    // 4. 截圖二：英雄建議停手星級 & 家園生產紫卡
+    ['角色類型 / 代表', 'キャラタイプ / 代表'],
+    ['建議停手星級', '推奨目標星ランク'],
+    ['資源投資策略', 'リソース投資方針'],
+    ['純功能橙卡', 'ギミック特化SSR'],
+    ['(如 メカブッチャー)', '（例：メカブッチャー）'],
+    ['升至 3 星即停', '星3でストップ'],
+    ['解鎖第4技能與勾人機制即可，無需浪費技能書與多餘碎片升級', '第4スキルと引き寄せ効果の解放だけで十分。スキル書や余分な欠片の投入は不要'],
+    ['核心增益＆控場', 'コアバフ＆行動阻害'],
+    ['3 星必滿', '星3必須'],
+    ['3星解鎖關鍵第4技能產生質變（ロカン需點滿技能，サム閃避堆至66.7%~75%）', '星3の第4スキル解放で性能が激変（ロカンはスキルMAX推奨、サムは回避66.7%～75%目標）'],
+    ['常駐主力輸出', '恒常メインアタッカー'],
+    ['(ランボー、雷教授、不滅のジョージ)', '（ランボー、雷教授、不滅のジョージ）'],
+    ['至少 3 ～ 5 星', '最低 星3～5'],
+    ['萬能碎片集中投資，建議屯到星期日（英雄培養日）升星衝榜', '万能欠片を集中投資し、日曜日の「英雄育成」イベントに合わせて星上げ推奨'],
+    ['S4 超凡限定紅卡', 'S4 超凡限定UR'],
+    ['(自由の戦士、探偵ツインズ)', '（自由の戦士、探偵ツインズ）'],
+    ['紅卡萬能優先投入', 'UR万能欠片を最優先'],
+    ['S4版本答案，優先給超凡紅裝與紅卡萬能碎片', 'S4環境の結論枠。超凡UR装備とUR万能欠片を最優先で投入'],
+    ['史詩英雄（家園生產委任紫卡 — 不上主戰場）', 'SR英雄（拠点生産の委任枠 — 戦闘編成には入れない）'],
+    ['：家園基礎資源生產核心，建議升至 4 星並點滿對應的二、三技能以最大化產能。', '：拠点の基礎資源生産の要。星4まで上げ、対応する第2・第3スキルをMAXにして生産効率を最大化。'],
+    ['：建築與家具生產線核心，4 星且二、三技能升至 5 級可提供 50% 生產加速。', '：建築・家具ラインの要。星4かつ第2・第3スキルLv.5で生産速度+50%。'],
+    ['：玩具廠與訓練營雙線核心，優先點滿三技能加速玩具生產，兼顧英雄經驗產出。', '：玩具工場と訓練所の両立要員。第3スキル優先で玩具生産を加速しつつ英雄経験値も確保。'],
+    ['：產能加成極低，完全不需投入碎片與技能書，僅留作週日「英雄培養」活動消耗招募卡刷積分的工具人。', '：生産バフが極めて低いため欠片・スキル書は一切不要。日曜「英雄育成」の募集チケット消費用。'],
+
+    // 5. 截圖三：四、全隊通用養成與資源分配鐵則
+    ['四、全隊通用養成與資源分配鐵則', '四、全編成共通の育成・リソース配分ルール'],
+    ['1. 裝備與紅裝分配：無課與微課玩家將超凡紅裝與萬能碎片集中給', '1. 装備とUR装備の配分：無課金・微課金は超凡UR装備と万能欠片を'],
+    ['（過江龍）、', '、'],
+    ['（或核心主C雷教授、ジョージ），其餘輔助與副坦穿史詩/傳說裝備過渡即可。', '（またはメイン火力の雷教授、ジョージ）に集中させ、他のサポーターやサブタンクはSR/SSR装備で問題ありません。'],
+    ['2. 主核芯唯一性：全隊同時只能有一人攜帶漁獲與御風（多人攜帶會共享冷卻或效果衝突），升級材料優先順序建議為：漁獲 ＞ 石化 ＞ 雷蟄 ＞ 御風／冰寒。', '2. メインコアの重複制限：漁獲と御風は編成内で各1人のみ装備可能（複数装備するとクールタイム共有・効果競合が発生）。強化優先度：漁獲 ＞ 石化 ＞ 雷蟄 ＞ 御風／氷寒。'],
+    ['3. 徽章選擇原則：詞條對 ＞ 品質高 ＞ 等級高，前期輔助徽章升至 65 級即可停手，將經驗徽章全數灌給主C與主T（無損換將時徽章不會自動轉移，需手動重穿）。', '3. 徽章の選び方：オプション一致 ＞ レア度 ＞ レベル。序盤のサポーター用徽章はLv.65で止め、経験値素材はメイン火力とメインタンクへ集中（英雄リセット時に徽章は自動移動しないため手動で付け替え必須）。'],
+
+    // 6. 截圖四：聯盟BOSS推薦編成
+    ['BOSS & 開放日', 'BOSS ＆ 開催曜日'],
+    ['核心機制與弱點', '主要ギミックと弱点'],
+    ['高效益推薦陣容 & 補給調整', '高効率おすすめ編成 ＆ 補給調整'],
+    ['每週一、週四', '毎週月曜・木曜'],
+    ['高機動、群體傷害，請求回合內極限攻速與爆發', '高機動・範囲攻撃。制限ターン内の極限攻撃速度と瞬間火力が重要'],
+    ['推薦陣容：ランボー（核心攻速）＋ 賢者ロカン（攻速暴擊增益）＋ ミシェル（回能）＋ 探偵ツインズ／霧隠千代（高爆發主C）', 'おすすめ編成：ランボー（攻撃速度軸）＋ 賢者ロカン（速度・会心バフ）＋ ミシェル（EP回復）＋ 探偵ツインズ／霧隠千代（瞬間火力）'],
+    ['補給調整：主力輸出全堆制圧（2,000點）＋ 競技ダメージ増加 ＋ 暴擊/攻速，不上純防禦坦', '補給調整：メイン火力は制圧（2,000pt）＋ 競技ダメージ増加 ＋ 会心/攻撃速度に特化し、純防御タンクは外す'],
+    ['每週二、週五', '毎週火曜・金曜'],
+    ['高護甲防禦、單體重擊撕裂，需破甲與護盾保命', '高装甲防御・単体強攻撃。防御貫通（破甲）とシールドによる耐久が必須'],
+    ['推薦陣容：ダイアナ（破甲增傷必帶）＋ 賢者ロカン（護盾保命）＋ ランボー ＋ 過江龍（自由の戦士）＋ リー・チュンチェン／ゴースト・ジェイソン', 'おすすめ編成：ダイアナ（破甲・与ダメ増必須）＋ 賢者ロカン（シールド耐久）＋ ランボー ＋ 自由の戦士 ＋ リー・チュンチェン／ゴースト・ジェイソン'],
+    ['補給調整：優先破甲與持續輸出，視存活情況補 1~2 件威圧/HP減傷撐滿回合', '補給調整：破甲と継続火力を優先し、耐久状況に応じて威圧/HP被ダメ軽減を1～2個積んで最終ターンまで生存させる'],
+
+    // 7. 截圖五：S4 回收工廠
+    ['一、解鎖條件與生產規則', '一、解放条件と生産ルール'],
+    ['進入 S4 賽季且玩家等級達到 61 級後，即可解鎖「垃圾回收廠」。消耗英雄碎片或垃圾袋獲得進度：', 'S4シーズン突入かつプレイヤーLv.61到達で「リサイクル工場」が解放。英雄の欠片やゴミ袋を消費してゲージを獲得：'],
+    ['英雄碎片品質', '英雄の欠片レア度'],
+    ['每個碎片提供進度', '欠片1個あたりの獲得Pt'],
+    ['黃色・傳說', '黄色・SSR'],
+    ['10 點', '10 Pt'],
+    ['紫色・史詩', '紫色・SR'],
+    ['2 點', '2 Pt'],
+    ['藍色・稀有', '青色・R'],
+    ['1 點', '1 Pt'],
+    ['普通生產：每累積 100 點進度可進行 1 次普通生產。', '通常生産：100 Pt 蓄積ごとに1回実行可能。'],
+    ['高級生產：每完成 10 次普通生產，額外觸發 1 次高級生產（不消耗進度）。即每 1,000 點＝10 次普通＋1 次高級。', '高級生産：通常生産を10回行うごとに追加で1回発動（Pt消費なし）。つまり 1,000 Pt ＝ 通常10回＋高級1回。'],
+    ['二、補給 11 個品質階段與產出機率', '二、補給11段階のレア度と排出確率'],
+    ['藍5星 → 紫4星 → 紫5星 → 黃3星 → 黃4星 → 黃5星 → 紅1星 → 紅2星 → 紅3星 → 紅4星 → 紅5星', '青星5 → 紫星4 → 紫星5 → 黄星3 → 黄星4 → 黄星5 → 赤星1 → 赤星2 → 赤星3 → 赤星4 → 赤星5'],
+
+    // 8. 截圖六：S4 賽季環境・商船日程・海獸育成
+    ['一、S4 陣容環境大洗牌（絕對別練錯）', '一、S4 環境の大変動（育成ミス厳禁）'],
+    ['・物理切後隊沒落，法系＋鬥士成版本答案：隨著 S4 新坦克「自由の戦士」上線，過去 S2～S3 強勢的「霧隠千代／ランボー切後核彈流」勝率大幅下滑。紅卡萬能碎片全數留給', '・物理後衛狙い編成の衰退、術師＋闘士が環境の結論：S4新タンク「自由の戦士」の実装により、S2～S3で猛威を振るった「霧隠千代／ランボー後衛速攻編成」の勝率が大幅低下。UR万能欠片はすべて'],
+    ['或法系大核', 'または術師メイン火力の'],
+    ['・平民微課首選「雷教授法術隊」：一隊固定為「自由の戦士 ＋ 雷教授 ＋ 賢者ロカン ＋ ミシェル ＋ ビッグマウス・サム」，舊的ランボー／千代退居二隊即可。', '・無課金・微課金イチオシ「雷教授術師パ」：1軍は「自由の戦士 ＋ 雷教授 ＋ 賢者ロカン ＋ ミシェル ＋ ビッグマウス・サム」で固定し、従来のランボー／千代は2軍へ回せばOK。'],
+    ['・中高課／後期畢業「ジョージ召喚減傷流」：頂配 T0 陣容為「不滅のジョージ ＋ 自由の戦士 ＋ リー・チュンチェン ＋ メカニック・ロリ ＋ バトルエンペラー」，搭配紅海獸', '・中〜重課金／終盤完成形「ジョージ召喚ダメ軽減パ」：理論値T0編成は「不滅のジョージ ＋ 自由の戦士 ＋ リー・チュンチェン ＋ メカニック・ロリ ＋ バトルエンペラー」、UR海獣は'],
+    ['二、S4 商船與每週固定排程', '二、S4 商船と毎週の固定スケジュール'],
+    ['・聯盟商船改為「6 天一輪」：開啟天數為', '・連盟商船は「6日周期」に変更：開催日は'],
+    ['第 8-10 天、16-18 天、22-24 天、33-35 天', '8〜10日目、16〜18日目、22〜24日目、33〜35日目'],
+    ['，提前囤好訂單材料與體力衝榜。', '。事前に注文素材とスタミナを温存してランキングを狙おう。'],
+    ['・每週固定排程：週一／四イルカBOSS、週二／五サメBOSS、每週四訂單榜開啟、遠征副本每 48 小時一輪。', '・毎週の固定日程：月・木はイルカBOSS、火・金はサメBOSS、毎週木曜に注文ランキング開催、遠征ダンジョンは48時間ごとに更新。'],
+    ['三、S4 海獸與資源集中鐵則', '三、S4 海獣とリソース集中ルール'],
+    ['・海獸選擇：課金首選', '・海獣の選択：課金勢の最優先は'],
+    ['；平民用免費', '、無課金は配布の'],
+    ['，依 30 → 65 → 100 級平均升級解鎖詞條槽。', 'を使用し、Lv.30 → 65 → 100 の順に均等強化してオプション枠を解放。']
+  ];
+
+  // 依字串長度由長到短排序，避免短詞先替換破壞長句
+  PAIRS.sort(function(a, b) { return b[0].length - a[0].length; });
+
+  function isJaMode() {
+    var jaSpan = document.querySelector('.lang-ja');
+    return jaSpan && jaSpan.style.display !== 'none';
+  }
+
+  function syncTextNodes(toJa) {
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var p = node.parentElement;
+      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+      var txt = node.nodeValue;
+      if (!txt || !txt.trim()) continue;
+      var changed = false;
+      for (var i = 0; i < PAIRS.length; i++) {
+        var zh = PAIRS[i][0], ja = PAIRS[i][1];
+        if (zh === ja) continue;
+        if (toJa && txt.indexOf(zh) !== -1 && txt.indexOf(ja) === -1) {
+          txt = txt.split(zh).join(ja);
+          changed = true;
+        } else if (!toJa && txt.indexOf(ja) !== -1 && txt.indexOf(zh) === -1) {
+          txt = txt.split(ja).join(zh);
+          changed = true;
+        }
+      }
+      if (changed) node.nodeValue = txt;
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (btn && (btn.textContent.indexOf('日本語') !== -1 || btn.textContent.indexOf('繁體中文') !== -1)) {
+      setTimeout(function() { syncTextNodes(isJaMode()); }, 40);
+    }
+  });
+
+  var timer = null;
+  var observer = new MutationObserver(function() {
+    if (!isJaMode()) return;
+    clearTimeout(timer);
+    timer = setTimeout(function() { syncTextNodes(true); }, 60);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // 網頁剛載入時若預設為日文模式，立即同步一次
+  if (isJaMode()) {
+    setTimeout(function() { syncTextNodes(true); }, 100);
+  }
+})();
+
+/* === 第2段：挖礦計算機與家園定時提醒 === */
+(function initPart2MineHome() {
+  var sec = document.getElementById('dailyMasterSection');
+  if (!sec) return;
+  function mk(tag, css, txt) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt) n.textContent = txt; return n; }
+
+  var mBox = mk('div', 'margin-top:12px;padding:10px;border-radius:10px;background:#1e293b;border:1px solid #334155;');
+  mBox.appendChild(mk('div', 'font-weight:bold;color:#fbbf24;font-size:0.9rem;margin-bottom:6px;', '⛏️ 挖礦趟數計算（城戰前 10/15 分鐘撤回 / 自訂時段）'));
+  var row1 = mk('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:0.83rem;color:#cbd5e1;');
+  var sMode = mk('select', 'padding:4px;border-radius:6px;background:#0f172a;color:#fbbf24;border:1px solid #475569;');
+  var o1 = mk('option', '', '算到城戰前'); o1.value = 'war'; var o2 = mk('option', '', '自訂時段'); o2.value = 'cus';
+  sMode.appendChild(o1); sMode.appendChild(o2);
+  var iStart = mk('input', 'padding:4px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;'); iStart.type = 'time'; iStart.value = '12:00';
+  var iEnd = mk('input', 'padding:4px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;'); iEnd.type = 'time'; iEnd.value = '19:00';
+  var sBuf = mk('select', 'padding:4px;border-radius:6px;background:#0f172a;color:#38bdf8;border:1px solid #475569;');
+  var b10 = mk('option', '', '前10分'); b10.value = '10'; var b15 = mk('option', '', '前15分'); b15.value = '15'; b15.selected = true;
+  sBuf.appendChild(b10); sBuf.appendChild(b15);
+  var iDur = mk('input', 'width:48px;padding:4px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;text-align:center;'); iDur.type = 'number'; iDur.value = '15';
+  row1.appendChild(sMode); row1.appendChild(mk('span', '', '起:')); row1.appendChild(iStart);
+  row1.appendChild(mk('span', '', '迄:')); row1.appendChild(iEnd); row1.appendChild(sBuf);
+  row1.appendChild(mk('span', '', '單趟(分):')); row1.appendChild(iDur);
+  var mRes = mk('div', 'font-size:0.84rem;color:#38bdf8;font-weight:bold;');
+  mBox.appendChild(row1); mBox.appendChild(mRes); sec.appendChild(mBox);
+
+  function calc() {
+    var a = iStart.value.split(':'), b = iEnd.value.split(':');
+    var sM = (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0);
+    var eM = (parseInt(b[0], 10) || 0) * 60 + (parseInt(b[1], 10) || 0);
+    var buf = sMode.value === 'war' ? (parseInt(sBuf.value, 10) || 15) : 0;
+    sBuf.style.display = sMode.value === 'war' ? 'inline-block' : 'none';
+    var dead = eM - buf, diff = dead - sM; if (diff <= 0) diff += 1440;
+    var trip = parseInt(iDur.value, 10) || 15, cnt = Math.floor(diff / trip);
+    var dStr = String(Math.floor(((dead % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':' + String(((dead % 1440) + 1440) % 1440 % 60).padStart(2, '0');
+    mRes.textContent = '✅ 截止 ' + dStr + ' 前共可挖 ' + cnt + ' 趟' + (cnt > 0 ? '（最晚 ' + String(Math.floor((((dead - trip) % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':' + String((((dead - trip) % 1440) + 1440) % 1440 % 60).padStart(2, '0') + ' 須出發）' : '');
+  }
+  [sMode, iStart, iEnd, sBuf, iDur].forEach(function(el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  calc();
+
+  var HKEY = 'merry_home_alarm_ts';
+  var hBox = mk('div', 'margin-top:8px;padding:10px;border-radius:10px;background:#1e293b;border:1px solid #334155;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:0.84rem;');
+  var hL = mk('div', 'display:flex;align-items:center;gap:6px;color:#e2e8f0;');
+  hL.appendChild(mk('span', 'font-weight:bold;color:#34d399;', '🏠 家園提醒:'));
+  var hInp = mk('input', 'width:50px;padding:4px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;text-align:center;'); hInp.type = 'number'; hInp.value = '4'; hInp.step = '0.5';
+  var hBtn = mk('button', 'padding:4px 10px;border-radius:6px;border:none;background:#059669;color:#fff;font-weight:bold;cursor:pointer;', '開始倒數'); hBtn.type = 'button';
+  var hClr = mk('button', 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;cursor:pointer;', '取消'); hClr.type = 'button';
+  var hTxt = mk('span', 'font-family:monospace;font-weight:bold;color:#fbbf24;', '未設定');
+  hBtn.onclick = function() { var v = parseFloat(hInp.value); if (v > 0) localStorage.setItem(HKEY, String(Date.now() + v * 3600000)); };
+  hClr.onclick = function() { localStorage.removeItem(HKEY); hTxt.textContent = '未設定'; };
+  hL.appendChild(hInp); hL.appendChild(mk('span', '', '小時後')); hL.appendChild(hBtn); hL.appendChild(hClr);
+  hBox.appendChild(hL); hBox.appendChild(hTxt); sec.appendChild(hBox);
+
+  setInterval(function() {
+    var ts = parseInt(localStorage.getItem(HKEY) || '0', 10);
+    if (!ts) { hTxt.textContent = '未設定'; return; }
+    var rem = ts - Date.now();
+    if (rem <= 0) { localStorage.removeItem(HKEY); hTxt.textContent = '🔔 時間到！'; alert('🏠 家園生產倒數時間到了，記得回遊戲收成！'); return; }
+    var s = Math.floor(rem / 1000);
+    hTxt.textContent = '剩餘 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+})();
+
+
+/* === 第4段：時間到自動播放提示音 ＋ 系統桌面/手機通知橫幅 === */
+(function initSoundAndPushAlert() {
+  // 1. 網頁載入後，若瀏覽器支援系統通知且尚未授權，自動向使用者請求「允許通知」權限
+  if ('Notification' in window && Notification.permission === 'default') {
+    setTimeout(function() { Notification.requestPermission(); }, 2000);
+  }
+
+  // 2. 內建清脆三連音合成器（不需外部 MP3，時間到自動叮咚響三聲）
+  function playChime() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var notes = [587.33, 783.99, 1046.50]; // D5 -> G5 -> C6 清脆上揚和弦
+      notes.forEach(function(freq, i) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.18);
+        osc.stop(ctx.currentTime + i * 0.18 + 0.5);
+      });
+    } catch (e) {}
+  }
+
+  // 3. 攔截並升級原本的 alert()，讓所有倒數結束都同步發出音效與系統橫幅
+  var origAlert = window.alert;
+  window.alert = function(msg) {
+    playChime();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('⚓ 黃金梅利號｜時間提醒', { body: String(msg) });
+      } catch (e) {}
+    }
+    if (origAlert) origAlert.call(window, msg);
+  };
+})();
+
+/* === 第1段：每日必完成任務清單（含海商王活動開關） === */
+(function initPart1Tasks() {
+  var KEY = 'merry_daily_tasks_v3';
+  var d = new Date(Date.now() + 8 * 3600000);
+  var today = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  var st = { date: today, popup: true, seaKingActive: true, list: [
+    { id: '1', t: '⛏️ 每日挖礦派遣（算好城戰前撤回）', ok: false },
+    { id: '2', t: '🎯 今日活動主題培養（依軍備競賽順位）', ok: false },
+    { id: '3', t: '🏠 家園生產委任與收成', ok: false },
+    { id: '4', t: '🚢 海商王貿易（台灣 09:00–21:00 開放，20:50 前清倉＋領聯盟任務）', ok: false }
+  ]};
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) { st = Object.assign(st, s); if (st.date !== today) { st.date = today; st.list.forEach(function(x){ x.ok = false; }); } }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function mk(tag, css, txt) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt) n.textContent = txt; return n; }
+
+  var sec = mk('section', 'border:1px solid #38bdf8;background:#0f172a;border-radius:14px;padding:14px;margin-bottom:16px;');
+  sec.id = 'dailyMasterSection';
+  var top = mk('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;');
+  top.appendChild(mk('h2', 'margin:0;font-size:1.05rem;color:#38bdf8;', '📋 每日必完成任務清單'));
+
+  var ctrlWrap = mk('div', 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.84rem;');
+  var skLbl = mk('label', 'color:#38bdf8;cursor:pointer;background:rgba(56,189,248,0.12);padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.35);');
+  var skCb = mk('input'); skCb.type = 'checkbox'; skCb.checked = (st.seaKingActive !== false);
+  skLbl.appendChild(skCb); skLbl.appendChild(document.createTextNode(' 🚢 海商王活動中'));
+
+  var pLbl = mk('label', 'color:#fbbf24;cursor:pointer;');
+  var pCb = mk('input'); pCb.type = 'checkbox'; pCb.checked = !!st.popup;
+  pCb.onchange = function() { st.popup = pCb.checked; save(); };
+  pLbl.appendChild(pCb); pLbl.appendChild(document.createTextNode(' 開網頁未完成跳提醒'));
+
+  ctrlWrap.appendChild(skLbl); ctrlWrap.appendChild(pLbl);
+  top.appendChild(ctrlWrap); sec.appendChild(top);
+
+  var box = mk('div', 'display:flex;flex-direction:column;gap:6px;margin-bottom:8px;');
+  sec.appendChild(box);
+
+  function syncSeaKingVisibility() {
+    var active = (st.seaKingActive !== false);
+    var skBox = document.getElementById('seaKingTimerBox');
+    if (skBox) skBox.style.display = active ? 'flex' : 'none';
+  }
+
+  skCb.onchange = function() {
+    st.seaKingActive = skCb.checked;
+    save();
+    draw();
+    syncSeaKingVisibility();
+  };
+
+  function draw() {
+    box.innerHTML = '';
+    var active = (st.seaKingActive !== false);
+    st.list.forEach(function(item, i) {
+      if (item.id === '4' && !active) return; // 關閉海商王活動時隱藏第4項
+      var r = mk('div', 'display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:8px;background:#1e293b;');
+      var l = mk('label', 'cursor:pointer;flex:1;font-size:0.88rem;color:' + (item.ok ? '#6ee7b7' : '#fff') + ';text-decoration:' + (item.ok ? 'line-through' : 'none') + ';');
+      var c = mk('input'); c.type = 'checkbox'; c.checked = item.ok;
+      c.onchange = function() { item.ok = c.checked; save(); draw(); };
+      l.appendChild(c); l.appendChild(document.createTextNode(' ' + item.t)); r.appendChild(l);
+      if (item.id.indexOf('c') === 0) {
+        var del = mk('button', 'background:none;border:none;color:#94a3b8;cursor:pointer;', '✕');
+        del.type = 'button'; del.onclick = function() { st.list.splice(i, 1); save(); draw(); }; r.appendChild(del);
+      }
+      box.appendChild(r);
+    });
+  }
+  var addRow = mk('div', 'display:flex;gap:6px;');
+  var inp = mk('input', 'flex:1;padding:6px 8px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;');
+  inp.placeholder = '新增每日任務...';
+  var btn = mk('button', 'padding:6px 12px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;', '+ 新增');
+  btn.type = 'button'; btn.onclick = function() { if (!inp.value.trim()) return; st.list.push({ id: 'c' + Date.now(), t: '📌 ' + inp.value.trim(), ok: false }); inp.value = ''; save(); draw(); };
+  addRow.appendChild(inp); addRow.appendChild(btn); sec.appendChild(addRow);
+
+  var first = document.querySelector('section');
+  if (first && first.parentElement) first.parentElement.insertBefore(sec, first);
+  draw();
+
+  var activeTasks = st.list.filter(function(x) { return !(x.id === '4' && st.seaKingActive === false); });
+  if (st.popup && activeTasks.some(function(x) { return !x.ok; })) {
+    setTimeout(function() {
+      var undone = activeTasks.filter(function(x) { return !x.ok; }).map(function(x) { return '• ' + x.t; }).join('\n');
+      alert('📋 今日尚有以下必完成任務未勾選：\n\n' + undone);
+    }, 500);
+  }
+})();
+/* === 第3段：海商王2小時航行倒數（連動活動開關） === */
+(function initPart3SeaKing() {
+  var sec = document.getElementById('dailyMasterSection');
+  if (!sec) return;
+  var SKEY = 'merry_seaking_trip_ts';
+  function mk(tag, css, txt) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt) n.textContent = txt; return n; }
+
+  var isActive = true;
+  try {
+    var saved = JSON.parse(localStorage.getItem('merry_daily_tasks_v3') || 'null');
+    if (saved && saved.seaKingActive === false) isActive = false;
+  } catch (e) {}
+
+  var box = mk('div', 'margin-top:8px;padding:10px;border-radius:10px;background:#1e293b;border:1px solid #0284c7;display:' + (isActive ? 'flex' : 'none') + ';flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;');
+  box.id = 'seaKingTimerBox';
+  var left = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.84rem;color:#e2e8f0;');
+  left.appendChild(mk('span', 'font-weight:bold;color:#38bdf8;', '🚢 海商王航行 (2小時):'));
+  var bGo = mk('button', 'padding:4px 10px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;', '出發 (2小時)'); bGo.type = 'button';
+  var bStop = mk('button', 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;cursor:pointer;', '取消'); bStop.type = 'button';
+  left.appendChild(bGo); left.appendChild(bStop);
+
+  var right = mk('div', 'text-align:right;');
+  var statusTxt = mk('div', 'font-family:monospace;font-weight:bold;color:#fbbf24;font-size:0.9rem;', '未出發');
+  var marketTxt = mk('div', 'font-size:0.78rem;color:#94a3b8;', '');
+  right.appendChild(statusTxt); right.appendChild(marketTxt);
+  box.appendChild(left); box.appendChild(right); sec.appendChild(box);
+
+  bGo.onclick = function() { localStorage.setItem(SKEY, String(Date.now() + 7200000)); };
+  bStop.onclick = function() { localStorage.removeItem(SKEY); statusTxt.textContent = '未出發'; };
+
+  setInterval(function() {
+    if (box.style.display === 'none') return; // 活動關閉時暫停檢查
+    var tw = new Date(Date.now() + 8 * 3600000);
+    var mins = tw.getUTCHours() * 60 + tw.getUTCMinutes();
+    if (mins >= 540 && mins < 1260) {
+      var leftM = 1260 - mins;
+      marketTxt.textContent = '🟢 貿易開放中（距 21:00 休市剩 ' + Math.floor(leftM / 60) + '時' + (leftM % 60) + '分）';
+      marketTxt.style.color = leftM < 120 ? '#f87171' : '#6ee7b7';
+    } else {
+      marketTxt.textContent = '🔴 休市中（台灣 09:00–21:00 開放）';
+      marketTxt.style.color = '#94a3b8';
+    }
+    var ts = parseInt(localStorage.getItem(SKEY) || '0', 10);
+    if (!ts) { statusTxt.textContent = '未出發'; return; }
+    var rem = ts - Date.now();
+    if (rem <= 0) {
+      localStorage.removeItem(SKEY);
+      statusTxt.textContent = '🔔 到港了！請賣貨';
+      alert('🚢 海商王 2 小時航行已到港！快進遊戲賣出貨物並進行下一趟貿易！');
+      return;
+    }
+    var arrTw = new Date(ts + 8 * 3600000);
+    var arrStr = String(arrTw.getUTCHours()).padStart(2, '0') + ':' + String(arrTw.getUTCMinutes()).padStart(2, '0');
+    var s = Math.floor(rem / 1000);
+    statusTxt.textContent = '剩餘 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + '（台灣 ' + arrStr + ' 到港）';
+  }, 1000);
+})();
+
+
+</script>
+<!-- 📅 每日官網打卡提醒彈出視窗（原版金色按鈕＋勾選框樣式） -->
+<div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; box-shadow:0 12px 32px rgba(0,0,0,0.7); text-align:center;">
+    <h3 style="margin:0 0 12px 0; color:#fbbf24; font-size:1.15rem; display:flex; align-items:center; justify-content:center; gap:6px;">
+      <span>📅</span>
+      <span class="lang-zh">每日官網打卡提醒</span>
+      <span class="lang-ja" style="display:none;">毎日公式サイト打卡通知</span>
+    </h3>
+    <p style="margin:0 0 16px 0; font-size:0.88rem; color:#e2e8f0; line-height:1.6;">
+      <span class="lang-zh">今天還沒領取官網每日打卡獎勵嗎？（官網打卡為台灣 00:00 重置，點擊下方按鈕前往打卡！）</span>
+      <span class="lang-ja" style="display:none;">本日の公式サイト打卡報酬は受け取りましたか？（台湾 00:00 リセット、下のボタンから移動！）</span>
+    </p>
+    <a href="https://gamermall.net" target="_blank" rel="noopener" style="display:block; background:#f59e0b; color:#0b1120; text-decoration:none; font-weight:800; padding:11px 14px; border-radius:10px; font-size:0.96rem; margin-bottom:14px;">
+      <span class="lang-zh">前往官網每日打卡 ↗</span>
+      <span class="lang-ja" style="display:none;">公式サイトへ移動して打卡 ↗</span>
+    </a>
+    <label style="cursor:pointer; display:inline-flex; align-items:center; gap:7px; font-size:0.86rem; color:#e2e8f0; margin-bottom:14px;">
+      <input type="checkbox" id="modalCheckinNoRemind" style="width:16px; height:16px; accent-color:#fbbf24;">
+      <span class="lang-zh">今日已打卡，今日不再提醒</span>
+      <span class="lang-ja" style="display:none;">本日打卡済み（今日は再表示しない）</span>
+    </label>
+    <div>
+      <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; border:1px solid #475569; color:#f8fafc; padding:9px 12px; border-radius:10px; font-size:0.9rem; font-weight:bold;">
+        <span class="lang-zh">關閉視窗</span>
+        <span class="lang-ja" style="display:none;">閉じる</span>
+      </button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
