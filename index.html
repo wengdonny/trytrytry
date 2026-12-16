@@ -2866,7 +2866,7 @@ function findBestWithMissingShapes(items) {
     }, 500);
   }
 })();
-/* === 第3段：海商王2小時航行倒數（連動活動開關） === */
+/* === 第3段：海商王航行倒數（支援自訂分鐘數 ＋ 2小時快捷） === */
 (function initPart3SeaKing() {
   var sec = document.getElementById('dailyMasterSection');
   if (!sec) return;
@@ -2882,10 +2882,15 @@ function findBestWithMissingShapes(items) {
   var box = mk('div', 'margin-top:8px;padding:10px;border-radius:10px;background:#1e293b;border:1px solid #0284c7;display:' + (isActive ? 'flex' : 'none') + ';flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;');
   box.id = 'seaKingTimerBox';
   var left = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.84rem;color:#e2e8f0;');
-  left.appendChild(mk('span', 'font-weight:bold;color:#38bdf8;', '🚢 海商王航行 (2小時):'));
-  var bGo = mk('button', 'padding:4px 10px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;', '出發 (2小時)'); bGo.type = 'button';
+  left.appendChild(mk('span', 'font-weight:bold;color:#38bdf8;', '🚢 海商王航行:'));
+
+  var b2h = mk('button', 'padding:4px 8px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;', '滿2小時'); b2h.type = 'button';
+  var mInp = mk('input', 'width:54px;padding:4px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;text-align:center;');
+  mInp.type = 'number'; mInp.value = '60'; mInp.min = '1'; mInp.max = '720';
+  var bGo = mk('button', 'padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#38bdf8;font-weight:bold;cursor:pointer;', '設定分鐘'); bGo.type = 'button';
   var bStop = mk('button', 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;cursor:pointer;', '取消'); bStop.type = 'button';
-  left.appendChild(bGo); left.appendChild(bStop);
+
+  left.appendChild(b2h); left.appendChild(mInp); left.appendChild(mk('span', '', '分')); left.appendChild(bGo); left.appendChild(bStop);
 
   var right = mk('div', 'text-align:right;');
   var statusTxt = mk('div', 'font-family:monospace;font-weight:bold;color:#fbbf24;font-size:0.9rem;', '未出發');
@@ -2893,11 +2898,15 @@ function findBestWithMissingShapes(items) {
   right.appendChild(statusTxt); right.appendChild(marketTxt);
   box.appendChild(left); box.appendChild(right); sec.appendChild(box);
 
-  bGo.onclick = function() { localStorage.setItem(SKEY, String(Date.now() + 7200000)); };
+  b2h.onclick = function() { localStorage.setItem(SKEY, String(Date.now() + 7200000)); };
+  bGo.onclick = function() {
+    var mins = parseFloat(mInp.value);
+    if (mins > 0) localStorage.setItem(SKEY, String(Date.now() + Math.round(mins * 60000)));
+  };
   bStop.onclick = function() { localStorage.removeItem(SKEY); statusTxt.textContent = '未出發'; };
 
   setInterval(function() {
-    if (box.style.display === 'none') return; // 活動關閉時暫停檢查
+    if (box.style.display === 'none') return;
     var tw = new Date(Date.now() + 8 * 3600000);
     var mins = tw.getUTCHours() * 60 + tw.getUTCMinutes();
     if (mins >= 540 && mins < 1260) {
@@ -2914,7 +2923,7 @@ function findBestWithMissingShapes(items) {
     if (rem <= 0) {
       localStorage.removeItem(SKEY);
       statusTxt.textContent = '🔔 到港了！請賣貨';
-      alert('🚢 海商王 2 小時航行已到港！快進遊戲賣出貨物並進行下一趟貿易！');
+      alert('🚢 海商王航行已到港！快進遊戲賣出貨物並進行下一趟貿易！');
       return;
     }
     var arrTw = new Date(ts + 8 * 3600000);
@@ -2923,6 +2932,7 @@ function findBestWithMissingShapes(items) {
     statusTxt.textContent = '剩餘 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + '（台灣 ' + arrStr + ' 到港）';
   }, 1000);
 })();
+
 
 /* === 家園體力達標自動彈窗與提醒外掛 === */
 (function initHomeStaminaAlert() {
@@ -3394,6 +3404,55 @@ function findBestWithMissingShapes(items) {
   var obs = new MutationObserver(patchAllSelects);
   obs.observe(document.body, { childList: true, subtree: true });
 })();
+
+/* === 極簡版：點擊標題收合/展開分項（自動避開原有展開按鈕 + 手機記憶） === */
+(function() {
+  var FKEY = 'merry_fold_state_v2';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (e) {}
+  function saveFold() { try { localStorage.setItem(FKEY, JSON.stringify(saved)); } catch (e) {} }
+
+  var css = document.createElement('style');
+  css.textContent = '.sec-fold > *:not(.fold-keep){display:none!important} .fold-tag{float:right;color:#94a3b8;font-size:0.8rem;margin-left:6px}';
+  document.head.appendChild(css);
+
+  var boxes = document.querySelectorAll('section, div');
+  boxes.forEach(function(box, idx) {
+    var first = box.firstElementChild;
+    if (!first || box.children.length < 2) return;
+    // 若該區塊原本就內建「展開閱讀 / 展開查詢 / 收合內容」按鈕，則跳過不重複折疊
+    var headTxt = first.textContent;
+    if (headTxt.indexOf('展開') !== -1 || headTxt.indexOf('收合') !== -1) return;
+
+    var isTarget = (box.tagName === 'SECTION') || (headTxt.indexOf('倒數') !== -1 && box.offsetHeight > 70 && box.offsetHeight < 220);
+    if (!isTarget || first.querySelector('.fold-tag')) return;
+
+    var key = box.id || ('fold_' + headTxt.replace(/[▼▶\s]/g, '').slice(0, 12) + '_' + idx);
+
+    first.classList.add('fold-keep');
+    first.style.cursor = 'pointer';
+    var tag = document.createElement('span');
+    tag.className = 'fold-tag';
+    tag.textContent = '▼';
+    first.appendChild(tag);
+
+    if (saved[key]) {
+      box.classList.add('sec-fold');
+      tag.textContent = '▶';
+    }
+
+    first.onclick = function(e) {
+      if (e.target.closest('button,input,select,label')) return;
+      var closed = box.classList.toggle('sec-fold');
+      tag.textContent = closed ? '▶' : '▼';
+      if (closed) saved[key] = true; else delete saved[key];
+      saveFold();
+    };
+  });
+})();
+
+
+
 
 
 </script>
