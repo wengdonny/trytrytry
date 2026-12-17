@@ -1053,125 +1053,914 @@ var _0xb3e706=_0x3370;(function(_0x4f05bd,_0x33a7dd){var _0x31c00e=_0x3370,_0x44
   });
 })();
 
+/* === 新增「🚢 聯盟商船刷新倒數 ＋ 雙商船獨立計時 ＋ 詳細規則」（預設收合＋手機記憶） === */
+(function initAllianceMerchantShipCard() {
+  if (document.getElementById('allianceMerchantSec')) return;
+  var dmSec = document.getElementById('dailyMasterSection') || document.querySelector('section');
+  var targetHost = dmSec ? dmSec.parentElement : null;
+  if (!targetHost) return;
 
+  var sec = document.createElement('section');
+  sec.id = 'allianceMerchantSec';
+  sec.style.cssText = 'border:1px solid #38bdf8;background:#0f172a;border-radius:14px;padding:14px;margin-bottom:14px;';
 
-/* === 全站所有分項區塊「自由上下調整順序 (▲/▼)」＋ 手機永久記憶外掛 === */
-(function initGlobalBlockSorter() {
-  var OKEY = 'merry_global_order_v2';
+  var head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+  head.innerHTML = '<h2 style="margin:0;font-size:1.02rem;color:#38bdf8;">🚢 聯盟商船刷新倒數 ＆ 雙船獨立計時</h2>';
 
-  // 先把「海商王航行」抽出來成為同層級獨立卡片，方便自由移動順序
-  var skBox = document.getElementById('seaKingTimerBox');
-  var dmSec = document.getElementById('dailyMasterSection');
-  if (skBox && dmSec && skBox.parentElement === dmSec) {
-    skBox.id = 'block_seaking';
-    skBox.style.marginBottom = '16px';
-    dmSec.parentElement.insertBefore(skBox, dmSec);
+  var toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.textContent = '展開內容 ▼';
+  toggleBtn.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:#1e293b;color:#38bdf8;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;';
+  head.appendChild(toggleBtn);
+  sec.appendChild(head);
+
+  var mainWrap = document.createElement('div');
+  mainWrap.style.cssText = 'display:none;';
+  sec.appendChild(mainWrap);
+
+  var timerBar = document.createElement('div');
+  timerBar.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:10px;background:#1e293b;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.84rem;';
+
+  var modeSel = document.createElement('select');
+  modeSel.style.cssText = 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fbbf24;font-weight:bold;cursor:pointer;';
+  var optConq = document.createElement('option'); optConq.value = 'conq'; optConq.textContent = 'S4 征服賽季 (每日11班)';
+  var optNorm = document.createElement('option'); optNorm.value = 'norm'; optNorm.textContent = 'S1~S3 一般賽季 (3小時一班)';
+  modeSel.appendChild(optConq); modeSel.appendChild(optNorm);
+
+  var SKEY = 'merry_ship_season_mode_v2';
+  modeSel.value = localStorage.getItem(SKEY) || 'conq';
+  modeSel.onchange = function() { try { localStorage.setItem(SKEY, modeSel.value); } catch (e) {} updateAllTimers(); };
+
+  var cdTxt = document.createElement('div');
+  cdTxt.style.cssText = 'font-family:monospace;font-weight:bold;color:#34d399;font-size:0.88rem;';
+  timerBar.appendChild(modeSel); timerBar.appendChild(cdTxt);
+  mainWrap.appendChild(timerBar);
+
+  var MY_SHIPS_KEY = 'merry_dual_ships_v1';
+  function getShipsData() { try { return JSON.parse(localStorage.getItem(MY_SHIPS_KEY) || '{}'); } catch (e) { return {}; } }
+  function saveShipsData(d) { try { localStorage.setItem(MY_SHIPS_KEY, JSON.stringify(d)); } catch (e) {} }
+
+  var statusLabels = {};
+  function buildShipSlot(slotId, slotTitle) {
+    var box = document.createElement('div');
+    box.style.cssText = 'margin-top:8px;padding:10px 12px;border-radius:10px;background:#1e293b;border:1px solid #0284c7;display:flex;flex-direction:column;gap:6px;font-size:0.84rem;color:#e2e8f0;';
+
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;';
+    row.innerHTML = '<span style="font-weight:bold;color:#38bdf8;">⛵ ' + slotTitle + '：</span>';
+
+    var sel = document.createElement('select');
+    sel.style.cssText = 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-weight:bold;cursor:pointer;';
+    var o1 = document.createElement('option'); o1.value = 'epic'; o1.textContent = '🟣 史詩 (2時30分)';
+    var o2 = document.createElement('option'); o2.value = 'legend'; o2.textContent = '🟠 傳說 (5時00分)';
+    var o3 = document.createElement('option'); o3.value = 'mythic'; o3.textContent = '🔴 超凡 (9時00分)';
+    sel.appendChild(o1); sel.appendChild(o2); sel.appendChild(o3);
+
+    var hInp = document.createElement('input');
+    hInp.type = 'number'; hInp.min = '0'; hInp.max = '24'; hInp.value = '2';
+    hInp.style.cssText = 'width:44px;padding:4px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;text-align:center;';
+
+    var mInp = document.createElement('input');
+    mInp.type = 'number'; mInp.min = '0'; mInp.max = '59'; mInp.value = '30';
+    mInp.style.cssText = 'width:44px;padding:4px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;text-align:center;';
+
+    sel.onchange = function() {
+      if (sel.value === 'epic') { hInp.value = '2'; mInp.value = '30'; }
+      else if (sel.value === 'legend') { hInp.value = '5'; mInp.value = '0'; }
+      else if (sel.value === 'mythic') { hInp.value = '9'; mInp.value = '0'; }
+    };
+
+    var bGo = document.createElement('button');
+    bGo.type = 'button'; bGo.textContent = '開始倒數';
+    bGo.style.cssText = 'padding:4px 10px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;';
+
+    var bDel = document.createElement('button');
+    bDel.type = 'button'; bDel.textContent = '取消';
+    bDel.style.cssText = 'padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#94a3b8;cursor:pointer;';
+
+    row.appendChild(sel);
+    row.appendChild(hInp); row.appendChild(document.createTextNode('時'));
+    row.appendChild(mInp); row.appendChild(document.createTextNode('分後到'));
+    row.appendChild(bGo); row.appendChild(bDel);
+    var stTxt = document.createElement('div');
+    stTxt.style.cssText = 'font-family:monospace;font-weight:bold;color:#fbbf24;font-size:0.86rem;';
+    stTxt.textContent = '閒置中（尚未登船）';
+    statusLabels[slotId] = stTxt;
+
+    bGo.onclick = function() {
+      var hh = parseInt(hInp.value || '0', 10), mm = parseInt(mInp.value || '0', 10);
+      var ms = (hh * 3600 + mm * 60) * 1000;
+      if (ms <= 0) return;
+      var name = sel.options[sel.selectedIndex].text.split(' ')[1];
+      var d = getShipsData();
+      d[slotId] = { endTs: Date.now() + ms, name: name, title: slotTitle };
+      saveShipsData(d);
+      updateAllTimers();
+    };
+
+    bDel.onclick = function() {
+      var d = getShipsData();
+      delete d[slotId];
+      saveShipsData(d);
+      stTxt.textContent = '閒置中（尚未登船）';
+      stTxt.style.color = '#fbbf24';
+    };
+
+    box.appendChild(row); box.appendChild(stTxt);
+    mainWrap.appendChild(box);
   }
 
-  // 找出頁面中所有包含多個區塊的父容器（涵蓋頂端計時器區 ＋ 下方6大攻略折疊卡區）
-  var containers = [];
-  var allSecs = document.querySelectorAll('section');
-  allSecs.forEach(function(sec) {
-    var p = sec.parentElement;
-    if (p && containers.indexOf(p) === -1 && p.querySelectorAll(':scope > section').length >= 2) {
-      containers.push(p);
-    }
-  });
+  buildShipSlot('ship1', '第 1 艘船');
+  buildShipSlot('ship2', '第 2 艘船');
 
+  function updateAllTimers() {
+    var schedStr = (modeSel.value === 'conq') ? '420,480,600,660,780,840,960,1020,1140,1200,1320' : '420,600,780,960,1140,1320';
+    var sched = schedStr.split(',').map(Number);
+    var nowMs = Date.now(), tw = new Date(nowMs + 8 * 3600000);
+    var curSec = tw.getUTCHours() * 3600 + tw.getUTCMinutes() * 60 + tw.getUTCSeconds();
+    var nextMin = -1, addDay = false;
+    for (var i = 0; i < sched.length; i++) { if (sched[i] * 60 > curSec) { nextMin = sched[i]; break; } }
+    if (nextMin === -1) { nextMin = sched[0]; addDay = true; }
+    var diffSec = (nextMin * 60 - curSec) + (addDay ? 86400 : 0);
+    var hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+    var mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+    var ss = String(diffSec % 60).padStart(2, '0');
+    var nextStr = String(Math.floor(nextMin / 60)).padStart(2, '0') + ':00';
+    var ultraTag = (nextMin === 420 || nextMin === 600 || nextMin === 780 || nextMin === 960 || nextMin === 1140 || nextMin === 1320) ? ' (含超凡時段)' : '';
+    cdTxt.textContent = '下一班 ' + nextStr + ultraTag + ' 刷新倒數 ' + hh + ':' + mm + ':' + ss;
+
+    var d = getShipsData();
+    var changed = false;
+    ['ship1', 'ship2'].forEach(function(id) {
+      var info = d[id], el = statusLabels[id];
+      if (!info || !info.endTs || !el) return;
+      var rem = info.endTs - nowMs;
+      if (rem <= 0) {
+        delete d[id];
+        changed = true;
+        el.textContent = '🔔 您的【' + info.name + '】已到港！快領取獎勵！';
+        el.style.color = '#34d399';
+        alert('🚢 聯盟商船提醒：您的【' + info.title + ' - ' + info.name + '】已經到港囉！快進遊戲領取獎勵！');
+      } else {
+        var arrTw = new Date(info.endTs + 8 * 3600000);
+        var arrStr = String(arrTw.getUTCHours()).padStart(2, '0') + ':' + String(arrTw.getUTCMinutes()).padStart(2, '0');
+        var s = Math.floor(rem / 1000);
+        el.textContent = '⏳ 航行中【' + info.name + '】剩餘 ' + String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + '（台灣 ' + arrStr + ' 到港）';
+        el.style.color = '#38bdf8';
+      }
+    });
+    if (changed) saveShipsData(d);
+  }
+  updateAllTimers();
+  setInterval(updateAllTimers, 1000);
+
+  var body = document.createElement('div');
+  body.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #334155;color:#e2e8f0;font-size:0.86rem;line-height:1.7;';
+  body.innerHTML = '<div style="margin-bottom:8px;"><b style="color:#fbbf24;">【一、商船規格與航行時間】</b><br>• <b>🟣 史詩商船</b>：航行 <b>2.5 小時</b>（最少補 1 個貨艙）。<br>• <b>🟠 傳說商船</b>：航行 <b>5 小時</b>。<br>• <b>🔴 超凡商船</b>：航行 <b>9 小時</b>（獎勵最豐厚，每日全聯盟最多 2 艘）。</div><div style="margin-bottom:8px;padding:8px;border-radius:8px;background:#1e293b;border-left:3px solid #34d399;"><b style="color:#34d399;">【二、刷新時間（已換算台灣時間 UTC+8）】</b><br>• <b>一般賽季</b>：每日 <b>07:00、10:00、13:00、16:00、19:00、22:00</b>（史詩/傳說各補滿至 4 艘，S1 為 2 艘）。<br>• <b>征服賽季 (S4)</b>：每日 <b>07:00、08:00、10:00、11:00、13:00、14:00、16:00、17:00、19:00、20:00、22:00</b>。<br>• <b>超凡商船</b>：第一艘在 <b>07/10/13點</b> 隨機刷新；第二艘在 <b>16/19/22點</b> 隨機刷新。</div><div><b style="color:#f87171;">【三、停靠、補貨與獎勵限制】</b><br>• <b>超凡卡船規則</b>：港口同時只能有 1 艘超凡商船。<b>務必在 22:00 前將第一艘駛離，22:00 才會必定刷新第二艘！</b><br>• <b>補貨限時 30 分鐘</b>：指派船長開啟補貨後，若 30 分鐘內貨艙未達標將重置並遣返船長（退還已交商品）。<br>• <b>獎勵機制</b>：貨艙補滿即刻啟航，到港後船長與所有登船成員獲得相同獎勵（每日最多領 2 次）。</div>';
+  mainWrap.appendChild(body);
+
+  var SHIP_FOLD_KEY = 'merry_ship_card_open_v1';
+  if (localStorage.getItem(SHIP_FOLD_KEY) === '1') {
+    mainWrap.style.display = 'block';
+    toggleBtn.textContent = '收合內容 ▲';
+  }
+
+  toggleBtn.onclick = function() {
+    var willOpen = (mainWrap.style.display === 'none');
+    mainWrap.style.display = willOpen ? 'block' : 'none';
+    toggleBtn.textContent = willOpen ? '收合內容 ▲' : '展開內容 ▼';
+    try {
+      if (willOpen) localStorage.setItem(SHIP_FOLD_KEY, '1');
+      else localStorage.removeItem(SHIP_FOLD_KEY);
+    } catch (e) {}
+  };
+
+  targetHost.insertBefore(sec, dmSec);
+})();
+
+
+
+
+
+
+/* === 全站所有分項區塊「自由上下調整順序 (▲/▼)」＋ 自動偵測新卡片 ＋ 手機永久記憶 === */
+(function initGlobalBlockSorterAuto() {
+  var OKEY = 'merry_global_order_v3';
   var savedMap = {};
   try { savedMap = JSON.parse(localStorage.getItem(OKEY) || '{}'); } catch (e) {}
   function saveAll() { try { localStorage.setItem(OKEY, JSON.stringify(savedMap)); } catch (e) {} }
 
-  containers.forEach(function(host, cIdx) {
-    var cKey = host.id || ('container_' + cIdx);
-
-    function getBlocks() {
-      var list = [];
-      for (var i = 0; i < host.children.length; i++) {
-        var el = host.children[i];
-        // 排除頂部導覽控制列
-        if (el.tagName === 'HEADER' || el.tagName === 'NAV') continue;
-        if (el.tagName === 'SECTION' || el.id === 'block_seaking' || (el.tagName === 'DIV' && el.offsetHeight > 40 && el.querySelector('h2, h3, span'))) {
-          if (!el.dataset.sortId) {
-            var raw = (el.querySelector('h2, h3') || el).textContent.replace(/[▲▼▶展開閱讀查詢收合\s]/g, '').slice(0, 10);
-            el.dataset.sortId = el.id || ('blk_' + raw);
-          }
-          list.push(el);
-        }
-      }
-      return list;
+  function scanAndAttach() {
+    var skBox = document.getElementById('seaKingTimerBox');
+    var dmSec = document.getElementById('dailyMasterSection');
+    if (skBox && dmSec && skBox.parentElement === dmSec) {
+      skBox.id = 'block_seaking';
+      skBox.style.marginBottom = '16px';
+      dmSec.parentElement.insertBefore(skBox, dmSec);
     }
 
-    var blocks = getBlocks();
-
-    // 還原該容器內使用者上次自訂的順序
-    if (Array.isArray(savedMap[cKey]) && savedMap[cKey].length > 0) {
-      var bMap = {};
-      blocks.forEach(function(b) { bMap[b.dataset.sortId] = b; });
-      savedMap[cKey].forEach(function(id) {
-        if (bMap[id]) host.appendChild(bMap[id]);
-      });
-      blocks = getBlocks();
-    }
-
-    function saveContainerOrder() {
-      savedMap[cKey] = getBlocks().map(function(b) { return b.dataset.sortId; });
-      saveAll();
-    }
-
-    // 為每張卡片加上精巧的「▲」「▼」排序按鈕
-    blocks.forEach(function(blk) {
-      if (blk.querySelector('.blk-sort-ctrl')) return;
-
-      var ctrl = document.createElement('span');
-      ctrl.className = 'blk-sort-ctrl';
-      ctrl.style.cssText = 'display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle;flex-shrink:0;';
-
-      var btnUp = document.createElement('button');
-      btnUp.type = 'button';
-      btnUp.textContent = '▲';
-      btnUp.style.cssText = 'padding:2px 6px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#38bdf8;font-size:0.75rem;cursor:pointer;';
-
-      var btnDown = document.createElement('button');
-      btnDown.type = 'button';
-      btnDown.textContent = '▼';
-      btnDown.style.cssText = 'padding:2px 6px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:0.75rem;cursor:pointer;';
-
-      btnUp.onclick = function(e) {
-        e.stopPropagation();
-        var prev = blk.previousElementSibling;
-        while (prev && !prev.dataset.sortId) prev = prev.previousElementSibling;
-        if (prev) {
-          host.insertBefore(blk, prev);
-          saveContainerOrder();
-        }
-      };
-
-      btnDown.onclick = function(e) {
-        e.stopPropagation();
-        var next = blk.nextElementSibling;
-        while (next && !next.dataset.sortId) next = next.nextElementSibling;
-        if (next) {
-          host.insertBefore(next, blk);
-          saveContainerOrder();
-        }
-      };
-
-      ctrl.appendChild(btnUp);
-      ctrl.appendChild(btnDown);
-
-      // 若卡片右側原本已有「展開閱讀 ▼」按鈕，就把 ▲/▼ 插在它左邊；否則直接接在標題後面
-      var expandBtn = Array.from(blk.querySelectorAll('button')).find(function(b) {
-        return b.textContent.indexOf('展開') !== -1 || b.textContent.indexOf('收合') !== -1;
-      });
-      if (expandBtn && expandBtn.parentElement) {
-        expandBtn.parentElement.insertBefore(ctrl, expandBtn);
-      } else {
-        var header = blk.querySelector('h2, h3') || blk.firstElementChild;
-        if (header) header.appendChild(ctrl);
+    var containers = [];
+    document.querySelectorAll('section').forEach(function(sec) {
+      var p = sec.parentElement;
+      if (p && containers.indexOf(p) === -1 && p.querySelectorAll(':scope > section').length >= 2) {
+        containers.push(p);
       }
     });
+
+    containers.forEach(function(host, cIdx) {
+      var cKey = host.id || ('container_' + cIdx);
+
+      function getBlocks() {
+        var list = [];
+        for (var i = 0; i < host.children.length; i++) {
+          var el = host.children[i];
+          if (el.tagName === 'HEADER' || el.tagName === 'NAV') continue;
+          if (el.tagName === 'SECTION' || el.id === 'block_seaking' || (el.tagName === 'DIV' && el.offsetHeight > 40 && el.querySelector('h2, h3, span'))) {
+            if (!el.dataset.sortId) {
+              var raw = (el.querySelector('h2, h3') || el).textContent.replace(/[▲▼▶展開閱讀查詢規則內容收合\s]/g, '').slice(0, 12);
+              el.dataset.sortId = el.id || ('blk_' + raw);
+            }
+            list.push(el);
+          }
+        }
+        return list;
+      }
+
+      var blocks = getBlocks();
+      var hasNew = false;
+
+      blocks.forEach(function(blk) {
+        if (blk.querySelector('.blk-sort-ctrl')) return;
+        hasNew = true;
+
+        var ctrl = document.createElement('span');
+        ctrl.className = 'blk-sort-ctrl';
+        ctrl.style.cssText = 'display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle;flex-shrink:0;';
+
+        var btnUp = document.createElement('button');
+        btnUp.type = 'button'; btnUp.textContent = '▲';
+        btnUp.style.cssText = 'padding:2px 6px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#38bdf8;font-size:0.75rem;cursor:pointer;';
+
+        var btnDown = document.createElement('button');
+        btnDown.type = 'button'; btnDown.textContent = '▼';
+        btnDown.style.cssText = 'padding:2px 6px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:0.75rem;cursor:pointer;';
+
+        btnUp.onclick = function(e) {
+          e.stopPropagation();
+          var prev = blk.previousElementSibling;
+          while (prev && !prev.dataset.sortId) prev = prev.previousElementSibling;
+          if (prev) { host.insertBefore(blk, prev); savedMap[cKey] = getBlocks().map(function(b) { return b.dataset.sortId; }); saveAll(); }
+        };
+
+        btnDown.onclick = function(e) {
+          e.stopPropagation();
+          var next = blk.nextElementSibling;
+          while (next && !next.dataset.sortId) next = next.nextElementSibling;
+          if (next) { host.insertBefore(next, blk); savedMap[cKey] = getBlocks().map(function(b) { return b.dataset.sortId; }); saveAll(); }
+        };
+
+        ctrl.appendChild(btnUp); ctrl.appendChild(btnDown);
+
+        var expandBtn = Array.from(blk.querySelectorAll('button')).find(function(b) {
+          return b.textContent.indexOf('展開') !== -1 || b.textContent.indexOf('收合') !== -1;
+        });
+        if (expandBtn && expandBtn.parentElement) {
+          expandBtn.parentElement.insertBefore(ctrl, expandBtn);
+        } else {
+          var header = blk.querySelector('h2, h3') || blk.firstElementChild;
+          if (header) header.appendChild(ctrl);
+        }
+      });
+
+      // 當偵測到新加入的卡片時，自動套用手機記憶順序
+      if (hasNew && Array.isArray(savedMap[cKey]) && savedMap[cKey].length > 0) {
+        var bMap = {};
+        getBlocks().forEach(function(b) { bMap[b.dataset.sortId] = b; });
+        savedMap[cKey].forEach(function(id) { if (bMap[id]) host.appendChild(bMap[id]); });
+      }
+    });
+  }
+
+  scanAndAttach();
+  setTimeout(scanAndAttach, 250);
+  setTimeout(scanAndAttach, 800);
+})();
+
+
+
+/* === 12/18 版本更新重點卡片（新英雄小肥強 / 一龍・鐵腿紅魔強化 / 庇佑所更名） === */
+(function initPatch1218Notice() {
+  if (document.getElementById('patch1218Sec')) return;
+  var dmSec = document.getElementById('dailyMasterSection') || document.querySelector('section');
+  var host = dmSec ? dmSec.parentElement : null;
+  if (!host) return;
+
+  var sec = document.createElement('section');
+  sec.id = 'patch1218Sec';
+  sec.style.cssText = 'border:1px solid #fbbf24;background:#0f172a;border-radius:14px;padding:14px;margin-bottom:14px;';
+
+  var head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+  head.innerHTML = '<h2 style="margin:0;font-size:1.02rem;color:#fbbf24;">📢 12/18 版本更新速報（一龍・鐵腿紅魔強化）</h2>';
+
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '展開內容 ▼';
+  btn.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #fbbf24;background:#1e293b;color:#fbbf24;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;';
+  head.appendChild(btn);
+  sec.appendChild(head);
+
+  var body = document.createElement('div');
+  body.style.cssText = 'display:none;margin-top:10px;padding-top:10px;border-top:1px solid #334155;color:#e2e8f0;font-size:0.85rem;line-height:1.65;';
+  body.innerHTML = '<div style="margin-bottom:8px;"><b style="color:#38bdf8;">【英雄與屬性重大調整】</b><br>• <b>🆕 新史詩英雄「小肥強」</b>：科技派、戰士定位。<br>• <b>🔥 一龍（大幅強化）</b>：大招能量需求 <b>70 → 60</b>，覺醒新增「受能量波影響敵人一定時間無法回能」（獨立冷卻）。<br>• <b>🛡️ 鐵腿紅魔（強化）</b>：覺醒新增「魔免盾」，消耗護盾可降低受到的能量傷害。<br>• <b>⚡ 控制抗性（強化）</b>：控制免疫冷卻由 <b>7秒 縮短為 4秒</b>。</div><div><b style="color:#34d399;">【系統與活動輪替提醒】</b><br>• <b>家園更名為「庇佑所」</b>：新增裝潢套組圖鑑屬性；完成 20 個需求＋普通月卡可開啟工坊自動合成。<br>• <b>活動輪替（走江踏浪）</b>：全賽季第 <b>14～17 天</b>、S4 賽季起第 <b>34～37 天</b>，改開「走江踏浪」取代部分海商王期數。<br>• <b>戰場優化</b>：擱淺貨輪交戰縮短至 2 秒（戰力差 2 倍僅 0.5 秒）；新增活動行事曆可切換當地/伺服器時間。</div>';
+
+  btn.onclick = function() {
+    var hide = (body.style.display === 'none');
+    body.style.display = hide ? 'block' : 'none';
+    btn.textContent = hide ? '收合內容 ▲' : '展開內容 ▼';
+  };
+  sec.appendChild(body);
+  host.insertBefore(sec, dmSec);
+})();
+
+
+/* === 挖礦第二天晚上「搶中礦提醒」外掛（自動偵測礦區天數） === */
+(function initMineDay2Reminder() {
+  var mineSec = null;
+  document.querySelectorAll('section, div').forEach(function(el) {
+    if (!mineSec && el.textContent.indexOf('礦區重置倒數') !== -1 && el.offsetHeight > 60 && el.offsetHeight < 250) {
+      mineSec = el;
+    }
   });
+  if (!mineSec || document.getElementById('mineDay2AlertBar')) return;
+
+  var bar = document.createElement('div');
+  bar.id = 'mineDay2AlertBar';
+  bar.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:8px;font-size:0.83rem;font-weight:bold;line-height:1.5;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
+  mineSec.appendChild(bar);
+
+  function checkMineDay() {
+    var txt = mineSec.textContent;
+    // 抓取倒數剩餘小時數（支援「X天 HH:MM:SS」或「HH:MM:SS」格式）
+    var mDay = txt.match(/(\d+)\s*天\s*(\d+):(\d+):(\d+)/);
+    var mHr = txt.match(/(\d{2,}):(\d{2}):(\d{2})/);
+    var remHours = -1;
+
+    if (mDay) {
+      remHours = parseInt(mDay[1], 10) * 24 + parseInt(mDay[2], 10);
+    } else if (mHr) {
+      remHours = parseInt(mHr[1], 10);
+    }
+
+    // 礦區一輪 72 小時：剩餘 48~72 小時為第 1 天；剩餘 24~48 小時為第 2 天；剩餘 0~24 小時為第 3 天
+    if (remHours >= 24 && remHours < 48) {
+      var twHour = new Date(Date.now() + 8 * 3600000).getUTCHours();
+      if (twHour >= 18 || remHours <= 30) {
+        bar.style.background = 'rgba(239, 68, 68, 0.22)';
+        bar.style.border = '1.5px solid #f87171';
+        bar.style.color = '#fca5a5';
+        bar.innerHTML = '🚨 【第2天晚上搶礦警報】距重置剩約 ' + remHours + ' 小時！<b>今晚請務必搶佔中礦</b>，避免第 3 天挖不完！';
+      } else {
+        bar.style.background = 'rgba(245, 158, 11, 0.16)';
+        bar.style.border = '1px solid #fbbf24';
+        bar.style.color = '#fde68a';
+        bar.innerHTML = '⛏️ 目前為【礦區第 2 天】（剩約 ' + remHours + ' 小時），請準備於<b>今晚 18:00 後搶佔中礦</b>！';
+      }
+    } else if (remHours >= 48) {
+      bar.style.background = 'rgba(56, 189, 248, 0.12)';
+      bar.style.border = '1px solid #0284c7';
+      bar.style.color = '#7dd3fc';
+      bar.innerHTML = '🟢 目前為【礦區第 1 天】（剩約 ' + remHours + ' 小時），將於<b>明天晚上</b>自動提醒搶中礦。';
+    } else if (remHours >= 0) {
+      bar.style.background = 'rgba(234, 179, 8, 0.18)';
+      bar.style.border = '1px solid #eab308';
+      bar.style.color = '#fef08a';
+      bar.innerHTML = '⏳ 目前為【礦區第 3 天最後衝刺】（剩約 ' + remHours + ' 小時），請確認中礦收成時間！';
+    } else {
+      bar.style.background = 'rgba(30, 41, 59, 0.8)';
+      bar.style.border = '1px solid #475569';
+      bar.style.color = '#cbd5e1';
+      bar.innerHTML = '⛏️ 提醒：礦區每 3 天重置，請務必在<b>第 2 天晚上</b>搶佔中礦以確保第 3 天能順利挖完！';
+    }
+  }
+
+  checkMineDay();
+  setInterval(checkMineDay, 30000);
+})();
+
+
+/* === 黃金梅利號｜成員暱稱報到 ＋ 隱藏式幹部簽到名冊（最終完整防快取版） === */
+(function initGuildRollCallSystem() {
+  var CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyvOWBmrfmdqWpmUJN5Xs6aNJDmVcYXPh6V839BZycJeoQYInfCbEQup00tYP-FvNsl/exec';
+  var ADMIN_PASS = '8888';
+  var UKEY = 'merry_member_name_v1';
+  var SKEY = 'merry_member_signin_date_v1';
+  var memberName = localStorage.getItem(UKEY) || '';
+
+  function getTodayTW() {
+    var tw = new Date(Date.now() + 8 * 3600000);
+    return tw.getUTCFullYear() + '-' + String(tw.getUTCMonth() + 1).padStart(2, '0') + '-' + String(tw.getUTCDate()).padStart(2, '0');
+  }
+
+  var dmSec = document.getElementById('dailyMasterSection') || document.querySelector('section');
+  var host = dmSec ? dmSec.parentElement : document.body;
+  if (!host || document.getElementById('guildRollCallCard')) return;
+
+  var card = document.createElement('section');
+  card.id = 'guildRollCallCard';
+  card.style.cssText = 'border:1.5px solid #fbbf24;background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:14px;padding:14px;margin-bottom:14px;color:#f8fafc;';
+
+  var topRow = document.createElement('div');
+  topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+
+  var greetWrap = document.createElement('div');
+  greetWrap.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:1rem;font-weight:bold;color:#fbbf24;user-select:none;';
+
+  var secretAnchor = document.createElement('span');
+  secretAnchor.textContent = '⚓';
+  secretAnchor.style.cssText = 'cursor:pointer;font-size:1.15rem;';
+  var greetText = document.createElement('span');
+  greetWrap.appendChild(secretAnchor);
+  greetWrap.appendChild(greetText);
+
+  var btnGroup = document.createElement('div');
+  btnGroup.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+
+  var btnSign = document.createElement('button');
+  btnSign.type = 'button';
+  btnSign.style.cssText = 'padding:5px 12px;border-radius:8px;border:none;font-weight:bold;font-size:0.84rem;cursor:pointer;';
+
+  var btnEditName = document.createElement('button');
+  btnEditName.type = 'button'; btnEditName.textContent = '✏️ 改名';
+  btnEditName.style.cssText = 'padding:5px 8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:0.8rem;cursor:pointer;';
+
+  btnGroup.appendChild(btnSign); btnGroup.appendChild(btnEditName);
+  topRow.appendChild(greetWrap); topRow.appendChild(btnGroup);
+  card.appendChild(topRow);
+  var introBox = document.createElement('div');
+  introBox.style.cssText = 'margin-top:10px;padding:10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px dashed #fbbf24;display:' + (memberName ? 'none' : 'block') + ';';
+  introBox.innerHTML = '<div style="font-size:0.86rem;color:#fde68a;margin-bottom:6px;">👋 歡迎來到【黃金梅利號】！請先介紹一下你是誰（輸入遊戲暱稱）：</div>';
+
+  var inpRow = document.createElement('div');
+  inpRow.style.cssText = 'display:flex;gap:6px;';
+  var nameInp = document.createElement('input');
+  nameInp.type = 'text'; nameInp.placeholder = '請輸入你的遊戲名稱...'; nameInp.value = memberName;
+  nameInp.style.cssText = 'flex:1;padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:0.9rem;';
+
+  var btnSaveName = document.createElement('button');
+  btnSaveName.type = 'button'; btnSaveName.textContent = '確認報到';
+  btnSaveName.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:#fbbf24;color:#0f172a;font-weight:bold;cursor:pointer;';
+
+  inpRow.appendChild(nameInp); inpRow.appendChild(btnSaveName);
+  introBox.appendChild(inpRow); card.appendChild(introBox);
+
+  var rosterBox = document.createElement('div');
+  rosterBox.style.cssText = 'display:none;margin-top:10px;padding:10px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:0.84rem;line-height:1.6;';
+  card.appendChild(rosterBox);
+
+  function loadRosterData() {
+    rosterBox.style.display = 'block';
+    var today = getTodayTW();
+    rosterBox.innerHTML = '⏳ 正在讀取今日（' + today + '）全聯盟簽到資料...';
+    fetch(CLOUD_API_URL + '?action=list&date=' + today + '&_t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var signed = data.signed || [], unsigned = data.unsigned || [];
+        rosterBox.innerHTML =
+          '<div style="color:#34d399;font-weight:bold;">✅ 今日（' + today + '）已簽到（' + signed.length + ' 人）：</div>' +
+          '<div style="margin-bottom:8px;color:#e2e8f0;">' + (signed.length ? signed.join('、') : '尚無人簽到') + '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">' +
+          '<span style="color:#f87171;font-weight:bold;">⚠️ 今日尚未簽到名單（' + unsigned.length + ' 人）：</span>' +
+          (unsigned.length ? '<button id="copyUnsignedBtn" type="button" style="padding:3px 8px;border-radius:6px;border:1px solid #f87171;background:#1e293b;color:#fca5a5;font-size:0.78rem;cursor:pointer;">📋 複製催簽名單</button>' : '') +
+          '</div>' +
+          '<div style="color:#fca5a5;">' + (unsigned.length ? unsigned.join('、') : '🎉 全員皆已簽到！') + '</div>';
+
+        var copyBtn = document.getElementById('copyUnsignedBtn');
+        if (copyBtn) {
+          copyBtn.onclick = function() {
+            var msg = '⚓【黃金梅利號 ' + today.slice(5) + ' 簽到提醒】\n尚未簽到夥伴（' + unsigned.length + '人）：\n' + unsigned.join('、') + '\n記得上線領獎勵＆網頁打卡喔！';
+            navigator.clipboard.writeText(msg).then(function() {
+              copyBtn.textContent = '✅ 已複製！';
+              setTimeout(function() { copyBtn.textContent = '📋 複製催簽名單'; }, 2000);
+            });
+          };
+        }
+      })
+      .catch(function() { rosterBox.innerHTML = '❌ 讀取雲端名冊失敗，請確認網路狀態。'; });
+  }
+
+  function refreshUI() {
+    var today = getTodayTW();
+    var isSignedToday = ((localStorage.getItem(SKEY) || '') === today);
+    if (memberName) {
+      greetText.textContent = '安安，' + memberName + '！今天也要一起加油！';
+      document.querySelectorAll('h1, h2, h3, p, span, div').forEach(function(el) {
+        if (el.children.length === 0 && !el.closest('#guildRollCallCard') && el.textContent.indexOf('船長') !== -1 && el.textContent.length < 30) {
+          el.textContent = el.textContent.replace(/船長/g, memberName);
+        }
+      });
+    } else {
+      greetText.textContent = '黃金梅利號｜請先設定你的成員稱呼';
+    }
+    if (isSignedToday) {
+      btnSign.textContent = '✅ 今日已簽到 (' + today.slice(5) + ')';
+      btnSign.title = '再次點擊可取消今日簽到';
+      btnSign.style.background = '#059669'; btnSign.style.color = '#fff';
+    } else {
+      btnSign.textContent = '✍️ 點此今日簽到';
+      btnSign.title = '';
+      btnSign.style.background = '#f59e0b'; btnSign.style.color = '#0f172a';
+    }
+  }
+
+  function sendSignRequest(name, dateVal, callback) {
+    var img = new Image();
+    var url = CLOUD_API_URL + '?action=signin&name=' + encodeURIComponent(name) + '&date=' + encodeURIComponent(dateVal) + '&_t=' + Date.now();
+    img.onload = img.onerror = function() {
+      if (callback) setTimeout(callback, 900);
+    };
+    img.src = url;
+  }
+
+  btnSaveName.onclick = function() {
+    var val = nameInp.value.trim();
+    if (!val) { alert('請輸入你的遊戲名稱喔！'); return; }
+    memberName = val;
+    var today = getTodayTW();
+    localStorage.setItem(UKEY, memberName);
+    localStorage.setItem(SKEY, today);
+    introBox.style.display = 'none';
+    refreshUI();
+    sendSignRequest(memberName, today, function() {
+      if (rosterBox.style.display === 'block') loadRosterData();
+    });
+  };
+
+  btnEditName.onclick = function() {
+    introBox.style.display = (introBox.style.display === 'none') ? 'block' : 'none';
+    nameInp.focus();
+  };
+
+  btnSign.onclick = function() {
+    if (!memberName) {
+      introBox.style.display = 'block'; nameInp.focus();
+      alert('請先在下方輸入你的遊戲名稱完成報到，再按簽到喔！');
+      return;
+    }
+    var today = getTodayTW();
+    var isSignedToday = ((localStorage.getItem(SKEY) || '') === today);
+
+    if (isSignedToday) {
+      if (!confirm('確定要取消今日（' + today + '）的簽到嗎？')) return;
+      localStorage.removeItem(SKEY);
+      refreshUI();
+      sendSignRequest(memberName, 'cancel', function() {
+        if (rosterBox.style.display === 'block') loadRosterData();
+      });
+    } else {
+      localStorage.setItem(SKEY, today);
+      refreshUI();
+      sendSignRequest(memberName, today, function() {
+        if (rosterBox.style.display === 'block') loadRosterData();
+      });
+      alert('🎉 ' + memberName + '，今日（' + today + '）簽到已同步記錄！');
+    }
+  };
+
+  var tapCount = 0, tapTimer = null;
+  secretAnchor.onclick = function() {
+    tapCount++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function() { tapCount = 0; }, 2000);
+    if (tapCount < 5) return;
+    tapCount = 0;
+
+    if (rosterBox.style.display === 'block') { rosterBox.style.display = 'none'; return; }
+    if (sessionStorage.getItem('merry_admin_ok') !== '1') {
+      var pwd = prompt('🔒 請輸入幹部查看密碼：');
+      if (pwd !== ADMIN_PASS) {
+        if (pwd !== null) alert('❌ 密碼錯誤！');
+        return;
+      }
+      sessionStorage.setItem('merry_admin_ok', '1');
+    }
+    loadRosterData();
+  };
+
+  refreshUI();
+  host.insertBefore(card, host.firstChild);
+})();
+
+
+/* === 新增「👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析」（5x5邪祟區 + 2x5上陣區 + 3格休息區真實比例版） === */
+(function initZouJiangSimulator() {
+  if (document.getElementById('zouJiangSimSec')) return;
+  var dmSec = document.getElementById('dailyMasterSection') || document.querySelector('section');
+  var host = dmSec ? dmSec.parentElement : null;
+  if (!host) return;
+
+  function el(tag, css, txt) {
+    var n = document.createElement(tag);
+    if (css) n.style.cssText = css;
+    if (txt !== undefined) n.textContent = txt;
+    return n;
+  }
+
+  var sec = el('section', 'border:1.5px solid #a855f7;background:#0f172a;border-radius:14px;padding:14px;margin-bottom:14px;color:#f8fafc;');
+  sec.id = 'zouJiangSimSec';
+
+  var head = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;');
+  head.appendChild(el('h2', 'margin:0;font-size:1.02rem;color:#c084fc;', '👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析'));
+
+  var toggleBtn = el('button', 'padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:#1e293b;color:#c084fc;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;', '展開模擬器 ▼');
+  toggleBtn.type = 'button';
+  head.appendChild(toggleBtn);
+  sec.appendChild(head);
+
+  var wrap = el('div', 'display:none;margin-top:12px;padding-top:10px;border-top:1px solid #334155;');
+  sec.appendChild(wrap);
+
+  // board: 7排 x 5列（r=0~4 為上方5x5邪祟區；r=5~6 為下方2x5我方上陣區）；bench: 3格休息區
+  var st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
+
+  function initGame() {
+    st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
+    for (var r = 0; r < 7; r++) st.board[r] = [null, null, null, null, null];
+    st.bench = [ { type: 'li', lv: 1 }, null, null ];
+    st.board[0][4] = { kind: 'mob', hp: 1 };
+    render();
+  }
+
+  function spawnWave() {
+    var hpBase = Math.max(1, Math.floor(st.turn * 1.4));
+    var cols = [0, 1, 2, 3, 4].sort(function() { return Math.random() - 0.5; });
+    var cnt = (st.turn % 3 === 0 ? 4 : 3);
+    for (var i = 0; i < cnt; i++) {
+      var c = cols[i];
+      if (st.board[0][c]) continue;
+      var rnd = Math.random();
+      if (rnd < 0.16) st.board[0][c] = { kind: 'item', type: 'bottle' };
+      else if (rnd < 0.32) st.board[0][c] = { kind: 'item', type: 'scroll' };
+      else st.board[0][c] = { kind: 'mob', hp: hpBase + Math.floor(Math.random() * 2) };
+    }
+  }
+
+  function addBench(type) {
+    for (var i = 0; i < 3; i++) {
+      if (!st.bench[i]) { st.bench[i] = { type: type, lv: 1 }; return; }
+    }
+  }
+  function getBestMove() {
+    if (st.over) return { tip: '💀 邪祟已侵入上陣區！請按「🔄 重開」再練一局。', cells: [] };
+    var bestVal = -99999, bestTip = '將休息區夥伴放到有邪祟的直列', bestCells = [];
+
+    function sim(desc, cells, fn) {
+      var cp = JSON.parse(JSON.stringify(st));
+      fn(cp);
+      var gain = 0, risk = 0;
+      for (var c = 0; c < 5; c++) {
+        // 結算該列上下兩排（r=5 與 r=6）所有我方夥伴的攻擊
+        for (var hr = 5; hr <= 6; hr++) {
+          var h = cp.board[hr][c];
+          if (!h) continue;
+          var atk = Math.pow(2, h.lv - 1);
+          if (h.type === 'li') {
+            var hits = Math.min(4, h.lv);
+            for (var k = 0; k < hits; k++) {
+              for (var r = 4; r >= 0; r--) {
+                var cell = cp.board[r][c];
+                if (!cell) continue;
+                if (cell.kind === 'mob') {
+                  var d = Math.min(cell.hp, atk); cell.hp -= d; gain += d * 12;
+                  if (cell.hp <= 0) { cp.board[r][c] = null; gain += 25; }
+                } else { cp.board[r][c] = null; gain += 35; }
+                break;
+              }
+            }
+          } else {
+            for (var r = 4; r >= 0; r--) {
+              var cell = cp.board[r][c];
+              if (cell && cell.kind === 'mob') {
+                var d = Math.min(cell.hp, atk); cell.hp -= d; gain += d * 12;
+                if (cell.hp <= 0) { cp.board[r][c] = null; gain += 25; }
+              }
+            }
+          }
+        }
+        // 檢查最底排邪祟(r=4)是否還活著（下回合推進就會直接輸掉！）
+        if (cp.board[4][c] && cp.board[4][c].kind === 'mob') risk += 5000;
+        if (cp.board[3][c] && cp.board[3][c].kind === 'mob') risk += 120;
+      }
+      if (gain - risk > bestVal) { bestVal = gain - risk; bestTip = desc; bestCells = cells; }
+    }
+
+    var heroSlots = [];
+    for (var hr = 5; hr <= 6; hr++) for (var c = 0; c < 5; c++) heroSlots.push([hr, c]);
+
+    // 1. 枚舉上陣區 10 格之間的移動、交換、同級合成
+    for (var i = 0; i < heroSlots.length; i++) {
+      var r1 = heroSlots[i][0], c1 = heroSlots[i][1], h1 = st.board[r1][c1];
+      if (!h1) continue;
+      for (var j = 0; j < heroSlots.length; j++) {
+        if (i === j) continue;
+        var r2 = heroSlots[j][0], c2 = heroSlots[j][1], h2 = st.board[r2][c2];
+        var pos1 = (r1 === 5 ? '前排' : '後排') + '第' + (c1 + 1) + '列';
+        var pos2 = (r2 === 5 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
+        if (h2 && h1.type === h2.type && h1.lv === h2.lv && h1.lv < 10) {
+          sim('🔥 合成升級：將' + pos1 + '拖到' + pos2 + '合成 Lv.' + (h1.lv + 1) + '（攻擊翻倍）', [r1 + '-' + c1, r2 + '-' + c2], function(cp) { cp.board[r2][c2].lv++; cp.board[r1][c1] = null; });
+        } else {
+          sim('🔄 調度位置：將' + pos1 + '夥伴移至' + pos2, [r1 + '-' + c1, r2 + '-' + c2], function(cp) { var t = cp.board[r2][c2]; cp.board[r2][c2] = cp.board[r1][c1]; cp.board[r1][c1] = t; });
+        }
+      }
+    }
+    // 2. 枚舉休息區 3 格放置到上陣區 10 格空位
+    for (var b = 0; b < 3; b++) {
+      if (!st.bench[b]) continue;
+      for (var j = 0; j < heroSlots.length; j++) {
+        var r2 = heroSlots[j][0], c2 = heroSlots[j][1];
+        if (!st.board[r2][c2]) {
+          var p2 = (r2 === 5 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
+          sim('✨ 放置上陣：將休息區第' + (b + 1) + '格夥伴放到' + p2, ['b-' + b, r2 + '-' + c2], function(cp) { cp.board[r2][c2] = cp.bench[b]; cp.bench[b] = null; });
+        }
+      }
+    }
+    if (bestVal < -2000) bestTip = '⚠️ 危險！最底排有邪祟即將衝線，建議立刻用【🔥火焰符】或【❄️冰凍符】！';
+    return { tip: bestTip, cells: bestCells };
+  }
+
+  function nextTurn() {
+    for (var c = 0; c < 5; c++) {
+      for (var hr = 5; hr <= 6; hr++) {
+        var h = st.board[hr][c];
+        if (!h) continue;
+        var atk = Math.pow(2, h.lv - 1);
+        if (h.type === 'li') {
+          var shots = Math.min(4, h.lv);
+          for (var s = 0; s < shots; s++) {
+            for (var r = 4; r >= 0; r--) {
+              var cell = st.board[r][c];
+              if (!cell) continue;
+              if (cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
+              else { var nt = (cell.type === 'bottle') ? 'su' : 'li'; st.board[r][c] = null; st.score += 15; addBench(nt); }
+              break;
+            }
+          }
+        } else {
+          for (var r = 4; r >= 0; r--) {
+            var cell = st.board[r][c];
+            if (cell && cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
+          }
+        }
+      }
+    }
+    if (!st.frozen) {
+      for (var c = 0; c < 5; c++) { if (st.board[4][c] && st.board[4][c].kind === 'mob') st.over = true; }
+      if (!st.over) {
+        for (var r = 4; r >= 1; r--) for (var c = 0; c < 5; c++) st.board[r][c] = st.board[r - 1][c];
+        st.board[0] = [null, null, null, null, null];
+        st.turn++; spawnWave();
+      }
+    } else { st.frozen = false; st.turn++; }
+    render();
+  }
+  function handleEditClick(z, a, b) {
+    st.over = false;
+    if (z === 'board' && a < 5) {
+      var cur = st.board[a][b];
+      if (!cur) {
+        var hpStr = prompt('👻 請輸入此格邪祟血量 (HP)：', '1');
+        if (hpStr === null) return;
+        var hpNum = parseInt(hpStr, 10);
+        if (hpNum > 0) st.board[a][b] = { kind: 'mob', hp: hpNum };
+      } else if (cur.kind === 'mob') {
+        st.board[a][b] = { kind: 'item', type: 'bottle' };
+      } else if (cur.kind === 'item' && cur.type === 'bottle') {
+        st.board[a][b] = { kind: 'item', type: 'scroll' };
+      } else {
+        st.board[a][b] = null;
+      }
+    } else {
+      var hCur = (z === 'board') ? st.board[a][b] : st.bench[a];
+      if (!hCur) {
+        var lv1 = parseInt(prompt('🧿 設定為【李追遠】，請輸入等級 (1~10)：', '1') || '1', 10);
+        var obj1 = { type: 'li', lv: Math.min(10, Math.max(1, lv1 || 1)) };
+        if (z === 'board') st.board[a][b] = obj1; else st.bench[a] = obj1;
+      } else if (hCur.type === 'li') {
+        var lv2 = parseInt(prompt('⚡ 切換為【素璃】，請輸入等級 (1~10)：', String(hCur.lv)) || '1', 10);
+        var obj2 = { type: 'su', lv: Math.min(10, Math.max(1, lv2 || 1)) };
+        if (z === 'board') st.board[a][b] = obj2; else st.bench[a] = obj2;
+      } else {
+        if (z === 'board') st.board[a][b] = null; else st.bench[a] = null;
+      }
+    }
+    render();
+  }
+
+  function clickCell(z, a, b) {
+    if (st.editMode) { handleEditClick(z, a, b); return; }
+    if (st.over) return;
+    if (st.sel && st.sel.z === 'fire') {
+      for (var r = 0; r < 5; r++) { if (st.board[r][b] && st.board[r][b].kind === 'mob') st.score += 10; st.board[r][b] = null; }
+      st.fire--; st.sel = null; render(); return;
+    }
+    if (!st.sel) {
+      if (z === 'bench' && st.bench[a]) st.sel = { z: 'bench', i: a };
+      else if (z === 'board' && a >= 5 && st.board[a][b]) st.sel = { z: 'board', r: a, c: b };
+      render(); return;
+    }
+    var ok = false;
+    if (st.sel.z === 'bench' && z === 'board' && a >= 5 && !st.board[a][b]) {
+      st.board[a][b] = st.bench[st.sel.i]; st.bench[st.sel.i] = null; ok = true;
+    } else if (st.sel.z === 'board' && z === 'board' && a >= 5 && (st.sel.r !== a || st.sel.c !== b)) {
+      var s = st.board[st.sel.r][st.sel.c], d = st.board[a][b];
+      if (!d) { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = null; ok = true; }
+      else if (s.type === d.type && s.lv === d.lv && d.lv < 10) { d.lv++; st.board[st.sel.r][st.sel.c] = null; st.score += d.lv * 20; ok = true; }
+      else { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = d; ok = true; }
+    }
+    st.sel = null;
+    if (ok) nextTurn(); else render();
+  }
+
+  function render() {
+    wrap.textContent = '';
+    var ai = getBestMove();
+    var bar = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:0.84rem;');
+    bar.appendChild(el('div', '', '🏆 功德：' + st.score + ' ｜ 第 ' + st.turn + ' 回合'));
+    var btns = el('div', 'display:flex;gap:5px;flex-wrap:wrap;');
+
+    var bEdit = el('button', 'padding:3px 8px;border-radius:6px;border:1px solid #fbbf24;background:' + (st.editMode ? '#d97706' : '#1e293b') + ';color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', st.editMode ? '✅ 完成擺盤' : '🛠️ 擺盤編輯');
+    bEdit.onclick = function() { st.editMode = !st.editMode; st.sel = null; render(); };
+
+    var bClear = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:0.78rem;cursor:pointer;', '🧹 清空');
+    bClear.onclick = function() {
+      for (var r = 0; r < 7; r++) st.board[r] = [null, null, null, null, null];
+      st.bench = [null, null, null]; st.over = false; st.editMode = true; render();
+    };
+
+    var bF = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #f87171;background:' + (st.sel && st.sel.z === 'fire' ? '#dc2626' : '#1e293b') + ';color:#fca5a5;font-size:0.78rem;cursor:pointer;', '🔥火(' + st.fire + ')');
+    bF.onclick = function() { if (!st.editMode && st.fire > 0 && !st.over) { st.sel = { z: 'fire' }; render(); } };
+
+    var bZ = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #38bdf8;background:#1e293b;color:#7dd3fc;font-size:0.78rem;cursor:pointer;', '❄️冰(' + st.freeze + ')');
+    bZ.onclick = function() { if (!st.editMode && st.freeze > 0 && !st.over && !st.frozen) { st.freeze--; st.frozen = true; render(); } };
+
+    var bR = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #94a3b8;background:#1e293b;color:#e2e8f0;font-size:0.78rem;cursor:pointer;', '🔄 重開');
+    bR.onclick = initGame;
+
+    btns.appendChild(bEdit); btns.appendChild(bClear); btns.appendChild(bF); btns.appendChild(bZ); btns.appendChild(bR);
+    bar.appendChild(btns); wrap.appendChild(bar);
+
+    var tipBox = el('div', 'padding:8px 10px;border-radius:8px;background:' + (st.editMode ? 'rgba(245,158,11,0.18)' : 'rgba(168,85,247,0.16)') + ';border:1px solid ' + (st.editMode ? '#fbbf24' : '#a855f7') + ';color:#e9d5ff;font-size:0.82rem;margin-bottom:10px;line-height:1.5;');
+    if (st.editMode) {
+      tipBox.appendChild(el('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 5x5 格子輸入怪物血量(HP)／切換道具；點擊下方 2x5 上陣區或 3格休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
+    } else {
+      tipBox.appendChild(el('div', 'font-weight:bold;', '🧠 AI 最高分建議：' + ai.tip));
+    }
+    wrap.appendChild(tipBox);
+
+    var grid = el('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:340px;margin:0 auto 10px auto;');
+    for (var r = 0; r < 7; r++) {
+      for (var c = 0; c < 5; c++) {
+        (function(rr, cc) {
+          var cell = st.board[rr][cc], isHero = (rr >= 5);
+          var isBest = !st.editMode && ai.cells.indexOf(rr + '-' + cc) !== -1;
+          var isSel = st.sel && st.sel.z === 'board' && st.sel.r === rr && st.sel.c === cc;
+          var gapTop = (rr === 5) ? 'margin-top:8px;' : '';
+          var box = el('div', gapTop + 'height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
+          if (cell) {
+            if (cell.kind === 'mob') { box.appendChild(el('div', 'font-size:0.95rem;', '👻')); box.appendChild(el('div', 'font-size:0.68rem;color:#f87171;font-weight:bold;', 'HP:' + cell.hp)); }
+            else if (cell.kind === 'item') { box.appendChild(el('div', 'font-size:0.95rem;', cell.type === 'bottle' ? '🏺' : '📜')); box.appendChild(el('div', 'font-size:0.65rem;color:#fbbf24;', cell.type === 'bottle' ? '召素璃' : '召追遠')); }
+            else { box.appendChild(el('div', 'font-size:0.95rem;', cell.type === 'li' ? '🧿' : '⚡')); box.appendChild(el('div', 'font-size:0.68rem;color:#fde047;font-weight:bold;', (cell.type === 'li' ? '追遠' : '素璃') + 'Lv' + cell.lv)); }
+          } else if (isHero) { box.appendChild(el('span', 'color:#b45309;font-size:0.66rem;', rr === 5 ? '前排' : '後排')); }
+          box.onclick = function() { clickCell('board', rr, cc); };
+          grid.appendChild(box);
+        })(r, c);
+      }
+    }
+    wrap.appendChild(grid);
+
+    wrap.appendChild(el('div', 'text-align:center;font-size:0.78rem;color:#fde68a;margin-bottom:5px;', '🪑 休息區（3格）'));
+    var bGrid = el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:220px;margin:0 auto;');
+    for (var b = 0; b < 3; b++) {
+      (function(bb) {
+        var bh = st.bench[bb], isBestB = !st.editMode && ai.cells.indexOf('b-' + bb) !== -1;
+        var isSelB = st.sel && st.sel.z === 'bench' && st.sel.i === bb;
+        var box = el('div', 'height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:#451a03;border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSelB ? '2px solid #fbbf24' : (isBestB ? '2px dashed #34d399' : '1px solid #d97706'))));
+        if (bh) { box.appendChild(el('div', 'font-size:0.95rem;', bh.type === 'li' ? '🧿' : '⚡')); box.appendChild(el('div', 'font-size:0.68rem;color:#e2e8f0;', (bh.type === 'li' ? '追遠' : '素璃') + 'Lv' + bh.lv)); }
+        box.onclick = function() { clickCell('bench', bb, 0); };
+        bGrid.appendChild(box);
+      })(b);
+    }
+    wrap.appendChild(bGrid);
+  }
+
+  toggleBtn.onclick = function() {
+    var open = (wrap.style.display === 'none');
+    wrap.style.display = open ? 'block' : 'none';
+    toggleBtn.textContent = open ? '收合模擬器 ▲' : '展開模擬器 ▼';
+    if (open && st.board.length === 0) initGame();
+  };
+
+  host.insertBefore(sec, dmSec);
 })();
 
 
