@@ -2144,26 +2144,34 @@ setInterval(() => {
           }
         }
 
-        // 2. 清空並切入「擺盤編輯」
+        // 2. 清空並確保進入「完成擺盤（編輯中）」模式
         const clearBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('清空'));
         if (clearBtn) clearBtn.click();
-        if (editBtn.textContent.includes('擺盤編輯')) editBtn.click();
+        const curEditBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('擺盤編輯') || b.textContent.includes('完成擺盤'));
+        if (curEditBtn && curEditBtn.textContent.includes('擺盤編輯')) curEditBtn.click();
 
         setTimeout(() => {
-          // 3. 放寬長寬比條件（相容手機寬螢幕的扁長方形格子），並排除「前排/後排」格子
+          // 3. 只抓取位於「AI 最高分建議」下方的 25 格（排除頂部漢堡選單）
+          const aiBox = Array.from(document.querySelectorAll('div')).find(d => d.textContent.includes('AI 最高分建議'));
+          const minTop = aiBox ? aiBox.offsetTop + aiBox.offsetHeight : 0;
+
           const allCells = Array.from(document.querySelectorAll('div, button')).filter(el => {
             const w = el.offsetWidth, h = el.offsetHeight;
-            return w >= 40 && w <= 115 && h >= 28 && h <= 95 && el.children.length <= 2 && !el.textContent.trim();
+            return el.offsetTop >= minTop && w >= 40 && w <= 115 && h >= 28 && h <= 95 && el.children.length <= 2 && !el.textContent.trim();
           });
-          // 排除底部 3 個休息區，取上方 25 格
           const gridCells = allCells.slice(0, 25);
 
           detected.forEach(({ r, c }) => {
             const cell = gridCells[r * 5 + c];
             if (!cell) return;
+            // 標記紅框確認抓對格子，並同時觸發 click 與 pointerdown/mouseup 事件
+            cell.style.outline = '2px solid #ef4444';
             const origPrompt = window.prompt;
             window.prompt = () => '1';
+            cell.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
             cell.click();
+            cell.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
             window.prompt = origPrompt;
           });
 
@@ -2174,13 +2182,14 @@ setInterval(() => {
           btn.textContent = '📷 AI 匯入截圖';
           picker.value = '';
           alert(`判讀完成：找到 ${detected.length} 隻怪物（抓到 ${gridCells.length} 格）`);
-        }, 250);
+        }, 300);
       }, 1000);
     };
     img.src = URL.createObjectURL(file);
   };
 }, 500);
 </script>
+
 
 
 
