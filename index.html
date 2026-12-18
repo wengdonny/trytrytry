@@ -2095,8 +2095,6 @@ setInterval(() => {
     });
   }
 }, 400);
-</script>
-
 <script src="https://jsdelivr.net"></script>
 <script>
 setInterval(() => {
@@ -2138,28 +2136,31 @@ setInterval(() => {
         while (bottom > cvs.height * 0.3 && !isStone(Math.floor(cvs.width * 0.5), bottom)) bottom--;
 
         const cellW = (right - left) / 5, cellH = (bottom - top) / 5;
-        const worker = await Tesseract.createWorker('eng');
-        await worker.setParameters({ tessedit_char_whitelist: '0123456789' });
+        const worker = window.Tesseract ? await Tesseract.createWorker('eng') : null;
+        if (worker) await worker.setParameters({ tessedit_char_whitelist: '0123456789' });
 
-        // 2. 掃描有怪物的格子，裁切左下角數字區進行 AI 數字辨識
+        // 2. 掃描有怪物的格子，裁切數字區進行 AI 數字辨識
         const detected = [];
         for (let r = 0; r < 5; r++) {
           for (let c = 0; c < 5; c++) {
             const cx = Math.floor(left + (c + 0.5) * cellW);
             const cy = Math.floor(top + (r + 0.45) * cellH);
             if (!isStone(cx, cy)) {
-              const crop = document.createElement('canvas');
-              crop.width = 120; crop.height = 60;
-              const cctx = crop.getContext('2d');
-              cctx.filter = 'contrast(200%) grayscale(100%)';
-              cctx.drawImage(cvs, left + c * cellW + cellW * 0.25, top + r * cellH + cellH * 0.62, cellW * 0.72, cellH * 0.36, 0, 0, 120, 60);
-              const { data: { text } } = await worker.recognize(crop);
-              const hp = parseInt(text.replace(/\D/g, ''), 10) || 1;
+              let hp = 1;
+              if (worker) {
+                const crop = document.createElement('canvas');
+                crop.width = 120; crop.height = 60;
+                const cctx = crop.getContext('2d');
+                cctx.filter = 'contrast(200%) grayscale(100%)';
+                cctx.drawImage(cvs, left + c * cellW + cellW * 0.25, top + r * cellH + cellH * 0.62, cellW * 0.72, cellH * 0.36, 0, 0, 120, 60);
+                const { data: { text } } = await worker.recognize(crop);
+                hp = parseInt(text.replace(/\D/g, ''), 10) || 1;
+              }
               detected.push({ r, c, hp });
             }
           }
         }
-        await worker.terminate();
+        if (worker) await worker.terminate();
 
         // 3. 清空盤面、切入編輯模式並依序自動填入辨識出的真實血量
         const clearBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('清空'));
@@ -2194,6 +2195,7 @@ setInterval(() => {
   };
 }, 500);
 </script>
+
 
 
 
