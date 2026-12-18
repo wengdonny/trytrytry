@@ -241,35 +241,20 @@
   </style>
 </head>
 <body>
-<!-- 📅 每日官網打卡提醒彈出視窗（原版金色按鈕＋勾選框樣式） -->
+<!-- 個人打卡備忘彈窗 -->
 <div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; box-shadow:0 12px 32px rgba(0,0,0,0.7); text-align:center;">
-    <h3 style="margin:0 0 12px 0; color:#fbbf24; font-size:1.15rem; display:flex; align-items:center; justify-content:center; gap:6px;">
-      <span>📅</span>
-      <span class="lang-zh">每日官網打卡提醒</span>
-      <span class="lang-ja" style="display:none;">毎日公式サイト打卡通知</span>
-    </h3>
-    <p style="margin:0 0 16px 0; font-size:0.88rem; color:#e2e8f0; line-height:1.6;">
-      <span class="lang-zh">今天還沒領取官網每日打卡獎勵嗎？（官網打卡為台灣 00:00 重置，點擊下方按鈕前往打卡！）</span>
-      <span class="lang-ja" style="display:none;">本日の公式サイト打卡報酬は受け取りましたか？（台湾 00:00 リセット、下のボタンから移動！）</span>
-    </p>
-    <a href="https://www.gamermall.net/global/flot/recharge" target="_blank" rel="noopener" style="display:block; background:#f59e0b; color:#0b1120; text-decoration:none; font-weight:800; padding:11px 14px; border-radius:10px; font-size:0.96rem; margin-bottom:14px;">
-      <span class="lang-zh">前往官網每日打卡 ↗</span>
-      <span class="lang-ja" style="display:none;">公式サイトへ移動して打卡 ↗</span>
-    </a>
-    <label style="cursor:pointer; display:inline-flex; align-items:center; gap:7px; font-size:0.86rem; color:#e2e8f0; margin-bottom:14px;">
-      <input type="checkbox" id="modalCheckinNoRemind" style="width:16px; height:16px; accent-color:#fbbf24;">
-      <span class="lang-zh">今日已打卡，今日不再提醒</span>
-      <span class="lang-ja" style="display:none;">本日打卡済み（今日は再表示しない）</span>
+  <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; text-align:center;">
+    <h3 style="margin:0 0 10px 0; color:#fbbf24;">📅 個人每日打卡備忘</h3>
+    <p style="margin:0 0 12px 0; font-size:0.86rem; color:#e2e8f0;">設定你的專屬稱呼（僅存於手機本機），方便自己確認今天簽到了沒！</p>
+    <input type="text" id="myCrewNameInput" placeholder="輸入遊戲暱稱（建立個人標籤）" oninput="updateCrewTag(this.value)" style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:1px solid #38bdf8; background:#0f172a; color:#fff; text-align:center;" />
+    <a id="goOfficialCheckinBtn" href="https://www.gamermall.net/global/flot/recharge" target="_blank" rel="noopener" style="display:block; background:#f59e0b; color:#0b1120; text-decoration:none; font-weight:800; padding:11px; border-radius:10px; margin-bottom:12px; opacity:0.4; pointer-events:none;">請先輸入暱稱以建立標籤</a>
+    <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; color:#e2e8f0; margin-bottom:12px;">
+      <input type="checkbox" id="modalCheckinNoRemind"> 今日已打卡，不再提醒
     </label>
-    <div>
-      <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; border:1px solid #475569; color:#f8fafc; padding:9px 12px; border-radius:10px; font-size:0.9rem; font-weight:bold;">
-        <span class="lang-zh">關閉視窗</span>
-        <span class="lang-ja" style="display:none;">閉じる</span>
-      </button>
-    </div>
+    <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; color:#fff; padding:9px; border-radius:10px; border:none;">關閉視窗</button>
   </div>
 </div>
+
 
 <div id="watermarkLayer" class="watermark-layer"></div>
 
