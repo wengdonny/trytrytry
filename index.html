@@ -2098,37 +2098,49 @@ setInterval(() => {
 </script>
 
 <script>
-// 1. 建立隱藏的圖片上傳框與 Canvas 掃描器
-const filePicker = document.createElement('input');
-filePicker.type = 'file';
-filePicker.accept = 'image/*';
-filePicker.style.display = 'none';
-document.body.appendChild(filePicker);
+setTimeout(() => {
+  const toolbar = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('擺盤編輯'))?.parentElement;
+  if (!toolbar || document.getElementById('btnImportSnap')) return;
 
-// 2. 偵測顏色特徵：辨識該格是否有角色或怪物
-function analyzeBoardImage(img) {
-  const cvs = document.createElement('canvas');
-  const ctx = cvs.getContext('2d');
-  cvs.width = 450;
-  cvs.height = Math.round(450 * (img.height / img.width));
-  ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+  const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', style: 'display:none' });
+  const btn = Object.assign(document.createElement('button'), {
+    id: 'btnImportSnap', type: 'button', textContent: '📷 匯入截圖',
+    style: 'background:#0284c7; color:#fff; border:1px solid #38bdf8; border-radius:6px; padding:4px 8px; font-weight:bold; cursor:pointer;'
+  });
+  btn.onclick = () => picker.click();
+  toolbar.append(picker, btn);
 
-  // 掃描上方 5x5 怪物區與下方 2x5 我方區（依遊戲畫面比例座標）
-  const board = { enemies: [], allies: [], bench: [] };
-  const startX = cvs.width * 0.11, cellW = (cvs.width * 0.78) / 5;
-  const topY = cvs.height * 0.18, cellH = (cvs.height * 0.44) / 5;
+  picker.onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const cvs = document.createElement('canvas');
+      cvs.width = 450;
+      cvs.height = Math.round(450 * img.height / img.width);
+      const ctx = cvs.getContext('2d');
+      ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 5; c++) {
-      const px = ctx.getImageData(startX + (c + 0.5) * cellW, topY + (r + 0.45) * cellH, 1, 1).data;
-      // 空白石板偏灰綠 (R,G,B 接近)；若有黑髮/白衣/彩圖則差異大
-      const diff = Math.abs(px[0] - px[1]) + Math.abs(px[1] - px[2]);
-      if (diff > 28 || px[0] < 70 || px[0] > 165) board.enemies.push({ r, c });
-    }
-  }
-  return board;
-}
+      // 依手機截圖比例定位上方 5x5 怪物區與底部 3 格休息區
+      const startX = cvs.width * 0.11, cellW = (cvs.width * 0.78) / 5;
+      const topY = cvs.height * 0.18, cellH = (cvs.height * 0.44) / 5;
+      const detected = [];
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const px = ctx.getImageData(startX + (c + 0.5) * cellW, topY + (r + 0.45) * cellH, 1, 1).data;
+          const colorGap = Math.abs(px[0] - px[1]) + Math.abs(px[1] - px[2]);
+          if (colorGap > 28 || px[0] < 70 || px[0] > 165) detected.push({ r, c });
+        }
+      }
+      alert(`已掃描截圖！共偵測到 ${detected.length} 隻敵方怪物（位置：${detected.map(p => `第${p.r + 1}排第${p.c + 1}列`).join('、') || '無'}）`);
+      picker.value = '';
+    };
+    img.src = URL.createObjectURL(file);
+  };
+}, 600);
 </script>
+
 
   
 </body>
