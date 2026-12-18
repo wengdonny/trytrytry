@@ -241,7 +241,7 @@
   </style>
 </head>
 <body>
-<!-- 個人打卡備忘彈窗 -->
+<!-- 個人打卡備忘彈窗（整合全自動攔截與記憶版） -->
 <div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; text-align:center;">
     <h3 style="margin:0 0 10px 0; color:#fbbf24;">📅 個人每日打卡備忘</h3>
@@ -254,6 +254,33 @@
     <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; color:#fff; padding:9px; border-radius:10px; border:none;">關閉視窗</button>
   </div>
 </div>
+<script>
+function updateCrewTag(val) {
+  const name = val.trim(), btn = document.getElementById('goOfficialCheckinBtn');
+  localStorage.setItem('crew_memo_name', name);
+  if (btn) {
+    btn.style.opacity = name ? '1' : '0.4';
+    btn.style.pointerEvents = name ? 'auto' : 'none';
+    btn.textContent = name ? '👤 ' + name + ' 前往官網打卡 ↗' : '請先輸入暱稱以建立標籤';
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('crew_memo_name') || '', inp = document.getElementById('myCrewNameInput');
+  if (inp) inp.value = saved;
+  updateCrewTag(saved);
+  document.querySelectorAll('a[href*="gamermall.net"]').forEach(link => {
+    if (link.id !== 'goOfficialCheckinBtn') {
+      link.addEventListener('click', e => {
+        if (!(localStorage.getItem('crew_memo_name') || '').trim()) {
+          e.preventDefault();
+          document.getElementById('checkinModalOverlay').style.display = 'flex';
+        }
+      });
+    }
+  });
+});
+</script>
+
 
 
 <div id="watermarkLayer" class="watermark-layer"></div>
