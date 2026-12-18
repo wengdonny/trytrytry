@@ -241,20 +241,48 @@
   </style>
 </head>
 <body>
-<!-- 個人打卡備忘彈窗（整合全自動攔截與記憶版） -->
-<div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#131c31; border:1px solid #fbbf24; border-radius:16px; max-width:360px; width:100%; padding:22px 18px; text-align:center;">
-    <h3 style="margin:0 0 10px 0; color:#fbbf24;">📅 個人每日打卡備忘</h3>
-    <p style="margin:0 0 12px 0; font-size:0.86rem; color:#e2e8f0;">設定你的專屬稱呼（僅存於手機本機），方便自己確認今天簽到了沒！</p>
-    <input type="text" id="myCrewNameInput" placeholder="輸入遊戲暱稱（建立個人標籤）" oninput="updateCrewTag(this.value)" style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:1px solid #38bdf8; background:#0f172a; color:#fff; text-align:center;" />
-    <a id="goOfficialCheckinBtn" href="https://www.gamermall.net/global/flot/recharge" target="_blank" rel="noopener" style="display:block; background:#f59e0b; color:#0b1120; text-decoration:none; font-weight:800; padding:11px; border-radius:10px; margin-bottom:12px; opacity:0.4; pointer-events:none;">請先輸入暱稱以建立標籤</a>
-    <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; color:#e2e8f0; margin-bottom:12px;">
-      <input type="checkbox" id="modalCheckinNoRemind"> 今日已打卡，不再提醒
-    </label>
-    <button type="button" onclick="closeCheckinModal()" style="width:100%; background:#334155; color:#fff; padding:9px; border-radius:10px; border:none;">關閉視窗</button>
+<!-- 進站強制輸入暱稱＋同步原本報到卡片 -->
+<div id="checkinModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#131c31; border:2px solid #fbbf24; border-radius:16px; max-width:350px; width:100%; padding:22px 18px; text-align:center;">
+    <h3 style="margin:0 0 8px 0; color:#fbbf24;">⚓ 設定個人工具稱呼</h3>
+    <p style="margin:0 0 14px 0; font-size:0.85rem; color:#e2e8f0;">輸入遊戲暱稱（僅存於手機本機），方便自己紀錄今日簽到狀態：</p>
+    <input type="text" id="myCrewNameInput" placeholder="請輸入遊戲暱稱..." style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:1px solid #38bdf8; background:#0f172a; color:#fff; text-align:center;" />
+    <button type="button" onclick="confirmEntryNick()" style="width:100%; background:#f59e0b; color:#0b1120; font-weight:800; padding:11px; border-radius:10px; border:none;">確認並進入工具</button>
   </div>
 </div>
 <script>
+function syncAllNickInputs(name) {
+  const clean = (name || '').trim();
+  if (!clean) return;
+  localStorage.setItem('crew_memo_name', clean);
+  const pageInp = document.querySelector('input[placeholder*="遊戲名稱"]');
+  if (pageInp && pageInp.value !== clean) {
+    pageInp.value = clean;
+    pageInp.dispatchEvent(new Event('input', { bubbles: true }));
+    const okBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('確認報到'));
+    if (okBtn) okBtn.click();
+  }
+}
+function confirmEntryNick() {
+  const val = (document.getElementById('myCrewNameInput').value || '').trim();
+  if (!val) return alert('請先輸入你的遊戲暱稱喔！');
+  syncAllNickInputs(val);
+  document.getElementById('checkinModalOverlay').style.display = 'none';
+}
+window.addEventListener('load', () => {
+  const pageInp = document.querySelector('input[placeholder*="遊戲名稱"]');
+  const saved = (localStorage.getItem('crew_memo_name') || (pageInp ? pageInp.value : '')).trim();
+  if (!saved) {
+    document.getElementById('checkinModalOverlay').style.display = 'flex';
+  } else {
+    syncAllNickInputs(saved);
+  }
+  if (pageInp) {
+    pageInp.addEventListener('change', () => syncAllNickInputs(pageInp.value));
+  }
+});
+</script>
+
 function updateCrewTag(val) {
   const name = val.trim(), btn = document.getElementById('goOfficialCheckinBtn');
   localStorage.setItem('crew_memo_name', name);
