@@ -2099,7 +2099,6 @@ setInterval(() => {
 
 
 
-
 <script>
 setInterval(() => {
   const editBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('擺盤編輯') || b.textContent.includes('完成擺盤'));
@@ -2127,44 +2126,39 @@ setInterval(() => {
         const ctx = cvs.getContext('2d');
         ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-        const isStone = (x, y) => {
-          const p = ctx.getImageData(x, y, 1, 1).data;
-          return p[0] > 65 && p[0] < 155 && p[1] > 75 && p[1] < 165 && Math.abs(p[0] - p[1]) < 30;
-        };
-        let left = 0, right = cvs.width - 1, top = Math.floor(cvs.height * 0.08), bottom = Math.floor(cvs.height * 0.72);
-        while (left < cvs.width * 0.4 && !isStone(left, Math.floor(cvs.height * 0.35))) left++;
-        while (right > cvs.width * 0.6 && !isStone(right, Math.floor(cvs.height * 0.35))) right--;
-        while (top < cvs.height * 0.4 && !isStone(Math.floor(cvs.width * 0.5), top)) top++;
-        while (bottom > cvs.height * 0.3 && !isStone(Math.floor(cvs.width * 0.5), bottom)) bottom--;
-
-        const cellW = (right - left) / 5, cellH = (bottom - top) / 5;
-        const base = ctx.getImageData(left + 2.5 * cellW, top + 2.5 * cellH, 1, 1).data;
+        // 1. 依任何手機截圖的通用中央比例定位 5x5 棋盤區，改用「高飽和彩色/亮綠血條像素數」判別怪物（不受石板裂紋影響）
+        const startX = cvs.width * 0.105, cellW = (cvs.width * 0.79) / 5;
+        const topY = cvs.height * 0.15, cellH = (cvs.height * 0.45) / 5;
         const detected = [];
 
         for (let r = 0; r < 5; r++) {
           for (let c = 0; c < 5; c++) {
-            const p = ctx.getImageData(left + (c + 0.5) * cellW, top + (r + 0.45) * cellH, 1, 1).data;
-            const diff = Math.abs(p[0] - base[0]) + Math.abs(p[1] - base[1]) + Math.abs(p[2] - base[2]);
-            const hpPx = ctx.getImageData(left + (c + 0.25) * cellW, top + (r + 0.82) * cellH, 1, 1).data;
-            if (diff > 90 || (hpPx[1] > hpPx[0] + 35 && hpPx[1] > 110)) detected.push({ r, c });
+            const data = ctx.getImageData(startX + c * cellW + cellW * 0.15, topY + r * cellH + cellH * 0.15, cellW * 0.7, cellH * 0.75).data;
+            let vividPixels = 0;
+            for (let i = 0; i < data.length; i += 16) {
+              const max = Math.max(data[i], data[i + 1], data[i + 2]);
+              const min = Math.min(data[i], data[i + 1], data[i + 2]);
+              // 空白石板色彩飽和度低 (max - min < 32)；怪物服裝/特效/綠血條會有明顯高飽和像素
+              if (max - min > 42) vividPixels++;
+            }
+            if (vividPixels > 12) detected.push({ r, c });
           }
         }
 
+        // 2. 清空並切入「擺盤編輯」
         const clearBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('清空'));
         if (clearBtn) clearBtn.click();
         if (editBtn.textContent.includes('擺盤編輯')) editBtn.click();
 
         setTimeout(() => {
-          const aiBox = Array.from(document.querySelectorAll('div')).find(d => d.textContent.includes('AI 最高分建議'));
-          const frontCell = Array.from(document.querySelectorAll('div, button')).find(d => d.textContent.trim() === '前排');
-          const minY = aiBox ? aiBox.getBoundingClientRect().bottom : 0;
-          const maxY = frontCell ? frontCell.getBoundingClientRect().top : window.innerHeight;
-
-          const gridCells = Array.from(document.querySelectorAll('div, button')).filter(el => {
-            const rect = el.getBoundingClientRect();
-            const ratio = rect.width / (rect.height || 1);
-            return rect.top >= minY - 5 && rect.bottom <= maxY + 5 && rect.width >= 35 && rect.width <= 120 && ratio > 0.75 && ratio < 1.35 && el.children.length <= 3;
-          }).slice(0, 25);
+          // 3. 完全不看螢幕滑動位置：從模擬器面板內部直接抓出 25 個敵方格子
+          const simPanel = editBtn.closest('div[style*="border"]') || editBtn.parentElement.parentElement;
+          const allCells = Array.from(simPanel.querySelectorAll('div, button')).filter(el => {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            return w >= 35 && w <= 110 && h >= 35 && h <= 110 && Math.abs(w - h) < 18 && el.children.length <= 2;
+          });
+          // 扣掉底部 3 個休息區，最前面 25 個就是上方 5x5 格子
+          const gridCells = allCells.slice(0, 25);
 
           detected.forEach(({ r, c }) => {
             const cell = gridCells[r * 5 + c];
@@ -2183,12 +2177,13 @@ setInterval(() => {
           picker.value = '';
           alert(`判讀完成：找到 ${detected.length} 隻怪物（抓到 ${gridCells.length} 格）`);
         }, 250);
-      }, 1500);
+      }, 1200);
     };
     img.src = URL.createObjectURL(file);
   };
 }, 500);
 </script>
+
 
 
 </body>
