@@ -2097,6 +2097,39 @@ setInterval(() => {
 }, 400);
 </script>
 
+<script>
+// 1. 建立隱藏的圖片上傳框與 Canvas 掃描器
+const filePicker = document.createElement('input');
+filePicker.type = 'file';
+filePicker.accept = 'image/*';
+filePicker.style.display = 'none';
+document.body.appendChild(filePicker);
 
+// 2. 偵測顏色特徵：辨識該格是否有角色或怪物
+function analyzeBoardImage(img) {
+  const cvs = document.createElement('canvas');
+  const ctx = cvs.getContext('2d');
+  cvs.width = 450;
+  cvs.height = Math.round(450 * (img.height / img.width));
+  ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+
+  // 掃描上方 5x5 怪物區與下方 2x5 我方區（依遊戲畫面比例座標）
+  const board = { enemies: [], allies: [], bench: [] };
+  const startX = cvs.width * 0.11, cellW = (cvs.width * 0.78) / 5;
+  const topY = cvs.height * 0.18, cellH = (cvs.height * 0.44) / 5;
+
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const px = ctx.getImageData(startX + (c + 0.5) * cellW, topY + (r + 0.45) * cellH, 1, 1).data;
+      // 空白石板偏灰綠 (R,G,B 接近)；若有黑髮/白衣/彩圖則差異大
+      const diff = Math.abs(px[0] - px[1]) + Math.abs(px[1] - px[2]);
+      if (diff > 28 || px[0] < 70 || px[0] > 165) board.enemies.push({ r, c });
+    }
+  }
+  return board;
+}
+</script>
+
+  
 </body>
 </html>
