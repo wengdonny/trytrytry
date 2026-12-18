@@ -2126,7 +2126,7 @@ setInterval(() => {
         const ctx = cvs.getContext('2d');
         ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-        // 1. 精準對齊 5x5 灰綠石板棋盤 (17.5% ~ 58.5% 高度)，避開下方黃褐色石板
+        // 1. 精準辨識 5x5 棋盤怪物位置
         const startX = cvs.width * 0.105, cellW = (cvs.width * 0.79) / 5;
         const topY = cvs.height * 0.175, cellH = (cvs.height * 0.41) / 5;
         const detected = [];
@@ -2150,12 +2150,13 @@ setInterval(() => {
         if (editBtn.textContent.includes('擺盤編輯')) editBtn.click();
 
         setTimeout(() => {
-          // 3. 全頁搜尋所有正方形格子（排除頂部字體按鈕），前 25 個就是上方 5x5 棋盤
-          const allSquares = Array.from(document.querySelectorAll('div, button')).filter(el => {
+          // 3. 放寬長寬比條件（相容手機寬螢幕的扁長方形格子），並排除「前排/後排」格子
+          const allCells = Array.from(document.querySelectorAll('div, button')).filter(el => {
             const w = el.offsetWidth, h = el.offsetHeight;
-            return w >= 42 && w <= 95 && h >= 42 && h <= 95 && Math.abs(w - h) < 12 && el.children.length <= 2 && !el.textContent.includes('字');
+            return w >= 40 && w <= 115 && h >= 28 && h <= 95 && el.children.length <= 2 && !el.textContent.trim();
           });
-          const gridCells = allSquares.slice(0, 25);
+          // 排除底部 3 個休息區，取上方 25 格
+          const gridCells = allCells.slice(0, 25);
 
           detected.forEach(({ r, c }) => {
             const cell = gridCells[r * 5 + c];
@@ -2180,6 +2181,7 @@ setInterval(() => {
   };
 }, 500);
 </script>
+
 
 
 
