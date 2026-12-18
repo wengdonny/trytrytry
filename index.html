@@ -2010,5 +2010,25 @@ var _0xb3e706=_0x3370;(function(_0x4f05bd,_0x33a7dd){var _0x31c00e=_0x3370,_0x44
     </div>
   </div>
 </div>
+  <script>
+setInterval(() => {
+  const isJa = document.getElementById('btnLangJa')?.classList.contains('active');
+  const dict = [
+    ['每日必完成任務清單', '毎日必須タスクリスト'],
+    ['海商王活動中', '海商王イベント中'],
+    ['開網頁未完成跳提醒', '未完了時に通知'],
+    ['聯盟商船刷新倒數 & 雙船獨立計時', '連盟商船更新＆2隻個別タイマー']
+  ];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while (node = walk.nextNode()) {
+    dict.forEach(([zh, ja]) => {
+      if (isJa && node.nodeValue.includes(zh)) node.nodeValue = node.nodeValue.replace(zh, ja);
+      if (!isJa && node.nodeValue.includes(ja)) node.nodeValue = node.nodeValue.replace(ja, zh);
+    });
+  }
+}, 500);
+</script>
+
 </body>
 </html>
