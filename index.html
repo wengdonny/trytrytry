@@ -2098,6 +2098,7 @@ setInterval(() => {
 <script src="https://jsdelivr.net"></script>
 
 
+<script src="https://jsdelivr.net"></script>
 <script>
 setInterval(() => {
   const editBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('擺盤編輯') || b.textContent.includes('完成擺盤'));
@@ -2126,33 +2127,37 @@ setInterval(() => {
         const ctx = cvs.getContext('2d');
         ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
+        // 1. 自動尋找截圖中 5x5 石板棋盤的實際邊界（適應任何手機尺寸與長寬比）
         const isStone = (x, y) => {
           const p = ctx.getImageData(x, y, 1, 1).data;
           return p[0] > 70 && p[0] < 150 && p[1] > 80 && p[1] < 160 && Math.abs(p[0] - p[1]) < 28;
         };
-        let left = 0, right = cvs.width - 1, top = Math.floor(cvs.height * 0.1), bottom = Math.floor(cvs.height * 0.72);
+        let left = 0, right = cvs.width - 1, top = Math.floor(cvs.height * 0.08), bottom = Math.floor(cvs.height * 0.72);
         while (left < cvs.width * 0.4 && !isStone(left, Math.floor(cvs.height * 0.35))) left++;
         while (right > cvs.width * 0.6 && !isStone(right, Math.floor(cvs.height * 0.35))) right--;
         while (top < cvs.height * 0.4 && !isStone(Math.floor(cvs.width * 0.5), top)) top++;
         while (bottom > cvs.height * 0.3 && !isStone(Math.floor(cvs.width * 0.5), bottom)) bottom--;
 
         const cellW = (right - left) / 5, cellH = (bottom - top) / 5;
+        const base = ctx.getImageData(left + 2.5 * cellW, top + 2.5 * cellH, 1, 1).data;
+
         const worker = window.Tesseract ? await Tesseract.createWorker('eng') : null;
         if (worker) await worker.setParameters({ tessedit_char_whitelist: '0123456789' });
 
+        // 2. 掃描每個格子中心與石板基準色差，並辨識真實血量數字
         const detected = [];
         for (let r = 0; r < 5; r++) {
           for (let c = 0; c < 5; c++) {
-            const cx = Math.floor(left + (c + 0.5) * cellW);
-            const cy = Math.floor(top + (r + 0.45) * cellH);
-            if (!isStone(cx, cy)) {
+            const p = ctx.getImageData(left + (c + 0.5) * cellW, top + (r + 0.45) * cellH, 1, 1).data;
+            const diff = Math.abs(p[0] - base[0]) + Math.abs(p[1] - base[1]) + Math.abs(p[2] - base[2]);
+            if (diff > 45) {
               let hp = 1;
               if (worker) {
                 const crop = document.createElement('canvas');
                 crop.width = 120; crop.height = 60;
                 const cctx = crop.getContext('2d');
-                cctx.filter = 'contrast(200%) grayscale(100%)';
-                cctx.drawImage(cvs, left + c * cellW + cellW * 0.25, top + r * cellH + cellH * 0.62, cellW * 0.72, cellH * 0.36, 0, 0, 120, 60);
+                cctx.filter = 'contrast(220%) grayscale(100%)';
+                cctx.drawImage(cvs, left + c * cellW + cellW * 0.3, top + r * cellH + cellH * 0.65, cellW * 0.65, cellH * 0.33, 0, 0, 120, 60);
                 const { data: { text } } = await worker.recognize(crop);
                 hp = parseInt(text.replace(/\D/g, ''), 10) || 1;
               }
@@ -2162,18 +2167,29 @@ setInterval(() => {
         }
         if (worker) await worker.terminate();
 
+        // 3. 清空並進入「擺盤編輯」
         const clearBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('清空'));
         if (clearBtn) clearBtn.click();
         if (editBtn.textContent.includes('擺盤編輯')) editBtn.click();
-
         await new Promise(res => setTimeout(res, 200));
 
-        // 抓出 5x5 格子（支援任何手機寬度）
+        // 4. 萬用抓格：同時相容「單一容器25格」與「5排各5格」的模擬器排版
+        const aiBox = Array.from(document.querySelectorAll('div')).find(d => d.textContent.includes('AI 最高分建議'));
         const frontCell = Array.from(document.querySelectorAll('div')).find(d => d.textContent.trim() === '前排');
-        const gridContainer = frontCell ? Array.from(document.querySelectorAll('div')).find(d => d.children.length === 25 && d.getBoundingClientRect().bottom <= frontCell.getBoundingClientRect().top + 15) : null;
-        const gridCells = gridContainer ? Array.from(gridContainer.children) : [];
+        const minY = aiBox ? aiBox.getBoundingClientRect().bottom : 0;
+        const maxY = frontCell ? frontCell.getBoundingClientRect().top : window.innerHeight;
 
-        // 逐格點擊並自動填寫彈出視窗（相容自訂彈窗與原生 prompt）
+        let gridCells = [];
+        const singleBox = Array.from(document.querySelectorAll('div')).find(d => d.children.length === 25 && d.getBoundingClientRect().top >= minY - 10 && d.getBoundingClientRect().bottom <= maxY + 10);
+        if (singleBox) {
+          gridCells = Array.from(singleBox.children);
+        } else {
+          const rows = Array.from(document.querySelectorAll('div')).filter(d => d.children.length === 5 && d.getBoundingClientRect().top >= minY - 10 && d.getBoundingClientRect().bottom <= maxY + 10);
+          rows.forEach(row => gridCells.push(...Array.from(row.children)));
+        }
+
+        alert(`AI 掃描完成：偵測到 ${detected.length} 隻怪物（抓到網頁格子 ${gridCells.length} 格）`);
+
         for (const { r, c, hp } of detected) {
           const cell = gridCells[r * 5 + c];
           if (!cell) continue;
@@ -2181,16 +2197,7 @@ setInterval(() => {
           window.prompt = () => String(hp);
           cell.click();
           window.prompt = origPrompt;
-
-          await new Promise(res => setTimeout(res, 80));
-          const popInput = Array.from(document.querySelectorAll('input[type="number"], input[type="text"]')).find(i => i.offsetParent !== null && !i.placeholder?.includes('任務') && !i.placeholder?.includes('名稱'));
-          if (popInput) {
-            popInput.value = String(hp);
-            popInput.dispatchEvent(new Event('input', { bubbles: true }));
-            const okBtn = Array.from(popInput.closest('div')?.parentElement?.querySelectorAll('button') || []).find(b => b.textContent.includes('確定') || b.textContent.includes('確認') || b.textContent.includes('套用'));
-            if (okBtn) okBtn.click();
-            await new Promise(res => setTimeout(res, 80));
-          }
+          await new Promise(res => setTimeout(res, 100));
         }
 
         const doneBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('完成擺盤'));
@@ -2205,6 +2212,7 @@ setInterval(() => {
   };
 }, 500);
 </script>
+
 
 
 
