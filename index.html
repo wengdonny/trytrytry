@@ -1665,7 +1665,7 @@ var _0xb3e706=_0x3370;(function(_0x4f05bd,_0x33a7dd){var _0x31c00e=_0x3370,_0x44
 
 
 <script>
-/* === 雙語即時字典補充 === */
+<script>
 setInterval(() => {
   const isJa = document.getElementById('btnLangJa')?.classList.contains('active');
   const dict = [
@@ -1714,7 +1714,7 @@ setInterval(() => {
   }
 }, 400);
 
-/* === 👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析（含秦璃正名＋全盤面 AI 截圖匯入） === */
+/* === 👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析（6x5邪祟區 + 2x5上陣區 + 3格休息區） === */
 (function initZouJiangSimulator() {
   const oldSec = document.getElementById('zouJiangSimSec');
   if (oldSec) oldSec.remove();
@@ -1744,11 +1744,12 @@ setInterval(() => {
   var wrap = el('div', 'display:none;margin-top:12px;padding-top:10px;border-top:1px solid #334155;');
   sec.appendChild(wrap);
 
+  // board: 共 8 行 x 5 列（r=0~5 為上方 6x5 邪祟區；r=6~7 為下方 2x5 我方上陣區）；bench: 3 格休息區
   var st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
 
   function initGame() {
     st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
-    for (var r = 0; r < 7; r++) st.board[r] = [null, null, null, null, null];
+    for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
     st.bench = [ { type: 'li', lv: 1 }, null, null ];
     st.board[0][4] = { kind: 'mob', hp: 1 };
     render();
@@ -1783,14 +1784,14 @@ setInterval(() => {
       fn(cp);
       var gain = 0, risk = 0;
       for (var c = 0; c < 5; c++) {
-        for (var hr = 5; hr <= 6; hr++) {
+        for (var hr = 6; hr <= 7; hr++) {
           var h = cp.board[hr][c];
           if (!h) continue;
           var atk = Math.pow(2, h.lv - 1);
           if (h.type === 'li') {
             var hits = Math.min(4, h.lv);
             for (var k = 0; k < hits; k++) {
-              for (var r = 4; r >= 0; r--) {
+              for (var r = 5; r >= 0; r--) {
                 var cell = cp.board[r][c];
                 if (!cell) continue;
                 if (cell.kind === 'mob') {
@@ -1801,7 +1802,7 @@ setInterval(() => {
               }
             }
           } else {
-            for (var r = 4; r >= 0; r--) {
+            for (var r = 5; r >= 0; r--) {
               var cell = cp.board[r][c];
               if (cell && cell.kind === 'mob') {
                 var d = Math.min(cell.hp, atk); cell.hp -= d; gain += d * 12;
@@ -1810,14 +1811,14 @@ setInterval(() => {
             }
           }
         }
-        if (cp.board[4][c] && cp.board[4][c].kind === 'mob') risk += 5000;
-        if (cp.board[3][c] && cp.board[3][c].kind === 'mob') risk += 120;
+        if (cp.board[5][c] && cp.board[5][c].kind === 'mob') risk += 5000;
+        if (cp.board[4][c] && cp.board[4][c].kind === 'mob') risk += 120;
       }
       if (gain - risk > bestVal) { bestVal = gain - risk; bestTip = desc; bestCells = cells; }
     }
 
     var heroSlots = [];
-    for (var hr = 5; hr <= 6; hr++) for (var c = 0; c < 5; c++) heroSlots.push([hr, c]);
+    for (var hr = 6; hr <= 7; hr++) for (var c = 0; c < 5; c++) heroSlots.push([hr, c]);
 
     for (var i = 0; i < heroSlots.length; i++) {
       var r1 = heroSlots[i][0], c1 = heroSlots[i][1], h1 = st.board[r1][c1];
@@ -1825,8 +1826,8 @@ setInterval(() => {
       for (var j = 0; j < heroSlots.length; j++) {
         if (i === j) continue;
         var r2 = heroSlots[j][0], c2 = heroSlots[j][1], h2 = st.board[r2][c2];
-        var pos1 = (r1 === 5 ? '前排' : '後排') + '第' + (c1 + 1) + '列';
-        var pos2 = (r2 === 5 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
+        var pos1 = (r1 === 6 ? '前排' : '後排') + '第' + (c1 + 1) + '列';
+        var pos2 = (r2 === 6 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
         if (h2 && h1.type === h2.type && h1.lv === h2.lv && h1.lv < 10) {
           sim('🔥 合成升級：將' + pos1 + '拖到' + pos2 + '合成 Lv.' + (h1.lv + 1) + '（攻擊翻倍）', [r1 + '-' + c1, r2 + '-' + c2], function(cp) { cp.board[r2][c2].lv++; cp.board[r1][c1] = null; });
         } else {
@@ -1839,7 +1840,7 @@ setInterval(() => {
       for (var j = 0; j < heroSlots.length; j++) {
         var r2 = heroSlots[j][0], c2 = heroSlots[j][1];
         if (!st.board[r2][c2]) {
-          var p2 = (r2 === 5 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
+          var p2 = (r2 === 6 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
           sim('✨ 放置上陣：將休息區第' + (b + 1) + '格夥伴放到' + p2, ['b-' + b, r2 + '-' + c2], function(cp) { cp.board[r2][c2] = cp.bench[b]; cp.bench[b] = null; });
         }
       }
@@ -1850,14 +1851,14 @@ setInterval(() => {
 
   function nextTurn() {
     for (var c = 0; c < 5; c++) {
-      for (var hr = 5; hr <= 6; hr++) {
+      for (var hr = 6; hr <= 7; hr++) {
         var h = st.board[hr][c];
         if (!h) continue;
         var atk = Math.pow(2, h.lv - 1);
         if (h.type === 'li') {
           var shots = Math.min(4, h.lv);
           for (var s = 0; s < shots; s++) {
-            for (var r = 4; r >= 0; r--) {
+            for (var r = 5; r >= 0; r--) {
               var cell = st.board[r][c];
               if (!cell) continue;
               if (cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
@@ -1866,7 +1867,7 @@ setInterval(() => {
             }
           }
         } else {
-          for (var r = 4; r >= 0; r--) {
+          for (var r = 5; r >= 0; r--) {
             var cell = st.board[r][c];
             if (cell && cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
           }
@@ -1874,19 +1875,18 @@ setInterval(() => {
       }
     }
     if (!st.frozen) {
-      for (var c = 0; c < 5; c++) { if (st.board[4][c] && st.board[4][c].kind === 'mob') st.over = true; }
+      for (var c = 0; c < 5; c++) { if (st.board[5][c] && st.board[5][c].kind === 'mob') st.over = true; }
       if (!st.over) {
-        for (var r = 4; r >= 1; r--) for (var c = 0; c < 5; c++) st.board[r][c] = st.board[r - 1][c];
+        for (var r = 5; r >= 1; r--) for (var c = 0; c < 5; c++) st.board[r][c] = st.board[r - 1][c];
         st.board[0] = [null, null, null, null, null];
         st.turn++; spawnWave();
       }
     } else { st.frozen = false; st.turn++; }
     render();
   }
-
   function handleEditClick(z, a, b) {
     st.over = false;
-    if (z === 'board' && a < 5) {
+    if (z === 'board' && a < 6) {
       var cur = st.board[a][b];
       if (!cur) {
         var hpStr = prompt('👻 請輸入此格邪祟血量 (HP)：', '1');
@@ -1921,18 +1921,18 @@ setInterval(() => {
     if (st.editMode) { handleEditClick(z, a, b); return; }
     if (st.over) return;
     if (st.sel && st.sel.z === 'fire') {
-      for (var r = 0; r < 5; r++) { if (st.board[r][b] && st.board[r][b].kind === 'mob') st.score += 10; st.board[r][b] = null; }
+      for (var r = 0; r < 6; r++) { if (st.board[r][b] && st.board[r][b].kind === 'mob') st.score += 10; st.board[r][b] = null; }
       st.fire--; st.sel = null; render(); return;
     }
     if (!st.sel) {
       if (z === 'bench' && st.bench[a]) st.sel = { z: 'bench', i: a };
-      else if (z === 'board' && a >= 5 && st.board[a][b]) st.sel = { z: 'board', r: a, c: b };
+      else if (z === 'board' && a >= 6 && st.board[a][b]) st.sel = { z: 'board', r: a, c: b };
       render(); return;
     }
     var ok = false;
-    if (st.sel.z === 'bench' && z === 'board' && a >= 5 && !st.board[a][b]) {
+    if (st.sel.z === 'bench' && z === 'board' && a >= 6 && !st.board[a][b]) {
       st.board[a][b] = st.bench[st.sel.i]; st.bench[st.sel.i] = null; ok = true;
-    } else if (st.sel.z === 'board' && z === 'board' && a >= 5 && (st.sel.r !== a || st.sel.c !== b)) {
+    } else if (st.sel.z === 'board' && z === 'board' && a >= 6 && (st.sel.r !== a || st.sel.c !== b)) {
       var s = st.board[st.sel.r][st.sel.c], d = st.board[a][b];
       if (!d) { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = null; ok = true; }
       else if (s.type === d.type && s.lv === d.lv && d.lv < 10) { d.lv++; st.board[st.sel.r][st.sel.c] = null; st.score += d.lv * 20; ok = true; }
@@ -1945,7 +1945,7 @@ setInterval(() => {
   function importScreenshotFile(file, btnEl) {
     if (!file) return;
     btnEl.disabled = true;
-    btnEl.textContent = '⏳ AI 辨識全盤面中...';
+    btnEl.textContent = '⏳ AI 辨識 6×5 盤面中...';
 
     const img = new Image();
     img.onload = () => {
@@ -1955,72 +1955,76 @@ setInterval(() => {
       const ctx = cvs.getContext('2d');
       ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-      for (let r = 0; r < 7; r++) st.board[r] = [null, null, null, null, null];
+      for (let r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
       st.bench = [null, null, null];
       st.over = false;
       st.sel = null;
 
       function analyzeBox(x, y, w, h) {
         const d = ctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data;
-        let total = 0, vivid = 0, warmRedOrange = 0, purplePink = 0, goldYellow = 0, brightCyanGreen = 0;
+        let vivid = 0, redCrimson = 0, purpleViolet = 0, goldYellow = 0, brightGreen = 0, brightSkin = 0;
         for (let i = 0; i < d.length; i += 8) {
           const r = d[i], g = d[i + 1], b = d[i + 2];
-          total++;
           const max = Math.max(r, g, b), min = Math.min(r, g, b);
           if (max - min > 45) vivid++;
-          if (r > 165 && g < 110 && b < 110) warmRedOrange++;
-          if (r > 130 && b > 130 && g < 120) purplePink++;
-          if (r > 180 && g > 140 && b < 90) goldYellow++;
-          if (g > 155 && r < 140 && b > 100) brightCyanGreen++;
+          if (r > 165 && g < 95 && b < 95) redCrimson++;
+          if (r > 125 && b > 125 && g < 115) purpleViolet++;
+          if (r > 185 && g > 140 && b < 85) goldYellow++;
+          if (g > 155 && r < 145 && b > 95) brightGreen++;
+          if (r > 180 && g > 145 && b > 120 && max - min < 65) brightSkin++;
         }
-        return { total, vivid, warmRedOrange, purplePink, goldYellow, brightCyanGreen };
+        return { vivid, redCrimson, purpleViolet, goldYellow, brightGreen, brightSkin };
       }
 
-      const startX = cvs.width * 0.105, cellW = (cvs.width * 0.79) / 5;
-      const topY = cvs.height * 0.175, cellH = (cvs.height * 0.415) / 5;
+      // 1. 掃描上方 6x5 邪祟與召喚道具區（精準對齊 6 行石板）
+      const startX = cvs.width * 0.112, cellW = (cvs.width * 0.776) / 5;
+      const topY = cvs.height * 0.185, cellH = (cvs.height * 0.435) / 6;
       let mobCount = 0, itemCount = 0;
 
-      for (let r = 0; r < 5; r++) {
+      for (let r = 0; r < 6; r++) {
         for (let c = 0; c < 5; c++) {
           const cx = startX + c * cellW;
           const cy = topY + r * cellH;
-          const badge = analyzeBox(cx + cellW * 0.18, cy + cellH * 0.68, cellW * 0.64, cellH * 0.28);
-          const center = analyzeBox(cx + cellW * 0.15, cy + cellH * 0.12, cellW * 0.70, cellH * 0.65);
+          const badge = analyzeBox(cx + cellW * 0.16, cy + cellH * 0.68, cellW * 0.68, cellH * 0.28);
+          const center = analyzeBox(cx + cellW * 0.16, cy + cellH * 0.12, cellW * 0.68, cellH * 0.64);
 
-          if (badge.brightCyanGreen < 4 && (center.warmRedOrange + center.purplePink) > 35) {
-            const itemType = (center.warmRedOrange > center.purplePink) ? 'scroll' : 'bottle';
+          // 判斷召喚道具：無綠色血量條，且帶有明顯紅/紫色彩（紅瓶=召秦璃、紅紫書本=召追遠）
+          if (badge.brightGreen < 4 && (center.redCrimson + center.purpleViolet) > 28) {
+            const itemType = (center.redCrimson > center.purpleViolet * 1.3) ? 'bottle' : 'scroll';
             st.board[r][c] = { kind: 'item', type: itemType };
             itemCount++;
-          } else if (badge.brightCyanGreen >= 5 || (center.vivid > 45 && badge.vivid > 10)) {
+          } else if (badge.brightGreen >= 5 || (center.vivid > 32 && badge.vivid > 8)) {
             st.board[r][c] = { kind: 'mob', hp: 1 };
             mobCount++;
           }
         }
       }
 
-      const heroTopY = cvs.height * 0.625, heroCellH = (cvs.height * 0.165) / 2;
+      // 2. 掃描中間 2x5 我方上陣區（前排 r=6、後排 r=7）
+      const heroTopY = cvs.height * 0.652, heroCellH = (cvs.height * 0.148) / 2;
       let heroCount = 0;
       for (let hr = 0; hr < 2; hr++) {
         for (let c = 0; c < 5; c++) {
           const cx = startX + c * cellW;
           const cy = heroTopY + hr * heroCellH;
-          const body = analyzeBox(cx + cellW * 0.18, cy + heroCellH * 0.15, cellW * 0.64, heroCellH * 0.65);
-          if (body.vivid > 45) {
-            const hType = (body.goldYellow > body.purplePink * 1.15) ? 'li' : 'qin';
-            st.board[5 + hr][c] = { type: hType, lv: 1 };
+          const body = analyzeBox(cx + cellW * 0.16, cy + heroCellH * 0.12, cellW * 0.68, heroCellH * 0.72);
+          if (body.vivid > 35 || body.brightSkin > 25) {
+            const hType = (body.goldYellow > body.purpleViolet * 1.1) ? 'li' : 'qin';
+            st.board[6 + hr][c] = { type: hType, lv: 1 };
             heroCount++;
           }
         }
       }
 
-      const benchStartX = cvs.width * 0.235, benchW = (cvs.width * 0.53) / 3;
-      const benchTopY = cvs.height * 0.855, benchH = cvs.height * 0.095;
+      // 3. 掃描下方 3 格休息區
+      const benchStartX = cvs.width * 0.245, benchW = (cvs.width * 0.51) / 3;
+      const benchTopY = cvs.height * 0.858, benchH = cvs.height * 0.088;
       let benchCount = 0;
       for (let b = 0; b < 3; b++) {
         const bx = benchStartX + b * benchW;
-        const card = analyzeBox(bx + benchW * 0.15, benchTopY + benchH * 0.12, benchW * 0.70, benchH * 0.76);
-        if (card.vivid > 55) {
-          const bType = (card.goldYellow > card.purplePink * 1.15) ? 'li' : 'qin';
+        const card = analyzeBox(bx + benchW * 0.16, benchTopY + benchH * 0.12, benchW * 0.68, benchH * 0.74);
+        if (card.vivid > 45 || card.brightSkin > 30) {
+          const bType = (card.goldYellow > card.purpleViolet * 1.1) ? 'li' : 'qin';
           st.bench[b] = { type: bType, lv: 1 };
           benchCount++;
         }
@@ -2030,11 +2034,10 @@ setInterval(() => {
       render();
       btnEl.disabled = false;
       btnEl.textContent = '📷 AI 匯入截圖';
-      alert(`✅ 截圖匯入完成！\n• 邪祟：${mobCount} 隻｜召喚道具：${itemCount} 個\n• 上陣夥伴：${heroCount} 位｜休息區：${benchCount} 位`);
+      alert(`✅ 6×5 截圖匯入完成！\n• 邪祟：${mobCount} 隻｜召喚道具：${itemCount} 個\n• 上陣夥伴：${heroCount} 位｜休息區：${benchCount} 位`);
     };
     img.src = URL.createObjectURL(file);
   }
-
   function render() {
     wrap.textContent = '';
     var ai = getBestMove();
@@ -2047,7 +2050,7 @@ setInterval(() => {
 
     var bClear = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:0.78rem;cursor:pointer;', '🧹 清空');
     bClear.onclick = function() {
-      for (var r = 0; r < 7; r++) st.board[r] = [null, null, null, null, null];
+      for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
       st.bench = [null, null, null]; st.over = false; st.editMode = true; render();
     };
 
@@ -2076,21 +2079,21 @@ setInterval(() => {
 
     var tipBox = el('div', 'padding:8px 10px;border-radius:8px;background:' + (st.editMode ? 'rgba(245,158,11,0.18)' : 'rgba(168,85,247,0.16)') + ';border:1px solid ' + (st.editMode ? '#fbbf24' : '#a855f7') + ';color:#e9d5ff;font-size:0.82rem;margin-bottom:10px;line-height:1.5;');
     if (st.editMode) {
-      tipBox.appendChild(el('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 5x5 格子輸入怪物血量(HP)／切換「召追遠」「召秦璃」；點擊下方上陣區或休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
+      tipBox.appendChild(el('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 6x5 格子輸入怪物血量(HP)／切換「召追遠」「召秦璃」；點擊下方上陣區或休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
     } else {
       tipBox.appendChild(el('div', 'font-weight:bold;', '🧠 AI 最高分建議：' + ai.tip));
     }
     wrap.appendChild(tipBox);
 
     var grid = el('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:340px;margin:0 auto 10px auto;');
-    for (var r = 0; r < 7; r++) {
+    for (var r = 0; r < 8; r++) {
       for (var c = 0; c < 5; c++) {
         (function(rr, cc) {
-          var cell = st.board[rr][cc], isHero = (rr >= 5);
+          var cell = st.board[rr][cc], isHero = (rr >= 6);
           var isBest = !st.editMode && ai.cells.indexOf(rr + '-' + cc) !== -1;
           var isSel = st.sel && st.sel.z === 'board' && st.sel.r === rr && st.sel.c === cc;
-          var gapTop = (rr === 5) ? 'margin-top:8px;' : '';
-          var box = el('div', gapTop + 'height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
+          var gapTop = (rr === 6) ? 'margin-top:8px;' : '';
+          var box = el('div', gapTop + 'height:44px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
           if (cell) {
             if (cell.kind === 'mob') {
               box.appendChild(el('div', 'font-size:0.95rem;', '👻'));
@@ -2103,7 +2106,7 @@ setInterval(() => {
               box.appendChild(el('div', 'font-size:0.68rem;color:#fde047;font-weight:bold;', (cell.type === 'li' ? '追遠' : '秦璃') + 'Lv' + cell.lv));
             }
           } else if (isHero) {
-            box.appendChild(el('span', 'color:#b45309;font-size:0.66rem;', rr === 5 ? '前排' : '後排'));
+            box.appendChild(el('span', 'color:#b45309;font-size:0.66rem;', rr === 6 ? '前排' : '後排'));
           }
           box.onclick = function() { clickCell('board', rr, cc); };
           grid.appendChild(box);
@@ -2140,6 +2143,7 @@ setInterval(() => {
   host.insertBefore(sec, dmSec);
 })();
 </script>
+
 
 
 
