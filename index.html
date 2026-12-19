@@ -264,6 +264,7 @@
     <button type="button" onclick="confirmEntryNick()" style="width:100%; background:#f59e0b; color:#0b1120; font-weight:800; padding:11px; border-radius:10px; border:none;">確認並進入工具</button>
   </div>
 </div>
+
 <script>
 function syncAllNickInputs(name) {
   const clean = (name || '').trim();
@@ -386,6 +387,122 @@ window.addEventListener('load', () => {
       </div>
     </section>
 
+<!-- 💎 矽晶達標防浪費計算機 -->
+<section style="border-color: rgba(56, 189, 248, 0.55); background: rgba(15, 23, 42, 0.85);">
+  <h2 style="color: #38bdf8; margin-bottom: 6px;">💎 矽晶達標活動・精準防浪費計算機</h2>
+  <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; line-height: 1.5;">
+    • 積分：初級 <b>1分</b>｜中級 <b>10分</b>｜高級 <b>20分</b>｜優質 <b>50分</b>｜<span style="color:#fbbf24;">特級 0分（不含積分，平時可直接開）</span><br/>
+    • 批量扣減：庫存 ≥500 一次扣500｜≥100 扣100｜≥50 扣50｜≥10 扣10｜＜10 扣1
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px;">
+    <div style="background:#0f172a; padding:6px 8px; border-radius:8px; border:1px solid #334155;">
+      <div style="font-size:0.76rem; color:#94a3b8;">目前活動積分</div>
+      <input type="number" id="siCurPts" value="0" min="0" style="width:100%; margin-top:3px; text-align:center;" oninput="calcSilicon()" />
+    </div>
+    <div style="background:#0f172a; padding:6px 8px; border-radius:8px; border:1px solid #64748b;">
+      <div style="font-size:0.76rem; color:#cbd5e1;">初級矽晶 (1分)</div>
+      <input type="number" id="siLv1" value="0" min="0" style="width:100%; margin-top:3px; text-align:center;" oninput="calcSilicon()" />
+    </div>
+    <div style="background:#0f172a; padding:6px 8px; border-radius:8px; border:1px solid #34d399;">
+      <div style="font-size:0.76rem; color:#6ee7b7;">中級矽晶 (10分)</div>
+      <input type="number" id="siLv2" value="0" min="0" style="width:100%; margin-top:3px; text-align:center;" oninput="calcSilicon()" />
+    </div>
+    <div style="background:#0f172a; padding:6px 8px; border-radius:8px; border:1px solid #38bdf8;">
+      <div style="font-size:0.76rem; color:#7dd3fc;">高級矽晶 (20分)</div>
+      <input type="number" id="siLv3" value="0" min="0" style="width:100%; margin-top:3px; text-align:center;" oninput="calcSilicon()" />
+    </div>
+    <div style="background:#0f172a; padding:6px 8px; border-radius:8px; border:1px solid #c084fc;">
+      <div style="font-size:0.76rem; color:#d8b4fe;">優質矽晶 (50分)</div>
+      <input type="number" id="siLv4" value="0" min="0" style="width:100%; margin-top:3px; text-align:center;" oninput="calcSilicon()" />
+    </div>
+  </div>
+
+  <div id="siCalcResult" style="background:#0b1120; padding:10px 12px; border-radius:8px; border:1px solid #1e293b; font-size:0.84rem; line-height:1.65; color:#e2e8f0;"></div>
+</section>
+
+<script>
+function getBatchStep(cnt) {
+  if (cnt >= 500) return 500;
+  if (cnt >= 100) return 100;
+  if (cnt >= 50) return 50;
+  if (cnt >= 10) return 10;
+  return cnt > 0 ? 1 : 0;
+}
+
+function calcSilicon() {
+  var cur = Math.max(0, parseInt(document.getElementById('siCurPts').value || '0', 10));
+  var c1 = Math.max(0, parseInt(document.getElementById('siLv1').value || '0', 10));
+  var c2 = Math.max(0, parseInt(document.getElementById('siLv2').value || '0', 10));
+  var c3 = Math.max(0, parseInt(document.getElementById('siLv3').value || '0', 10));
+  var c4 = Math.max(0, parseInt(document.getElementById('siLv4').value || '0', 10));
+
+  var addPts = c1 * 1 + c2 * 10 + c3 * 20 + c4 * 50;
+  var totalPts = cur + addPts;
+
+  // 單輪達標檔位（若超過8000則計算跨輪）
+var tiers = new Array(1000, 2000, 3000, 4000, 6000, 8000);
+  var round = Math.floor(totalPts / 8000) + 1;
+  var remInRound = totalPts % 8000;
+  var bestTarget = 0;
+  var nextTarget = 1000;
+
+  if (totalPts >= 8000) {
+    bestTarget = Math.floor(totalPts / 8000) * 8000;
+    for (var i = 0; i < tiers.length; i++) {
+      if (remInRound >= tiers[i]) bestTarget = Math.floor(totalPts / 8000) * 8000 + tiers[i];
+      else { nextTarget = Math.floor(totalPts / 8000) * 8000 + tiers[i]; break; }
+    }
+  } else {
+    for (var j = 0; j < tiers.length; j++) {
+      if (totalPts >= tiers[j]) bestTarget = tiers[j];
+      else { nextTarget = tiers[j]; break; }
+    }
+  }
+
+  // 模擬精準湊分步驟（優先消耗高階矽晶，最後用低階補齊到 bestTarget，避免按過頭）
+  var need = Math.max(0, bestTarget - cur);
+  var u4 = 0, u3 = 0, u2 = 0, u1 = 0;
+  var r4 = c4, r3 = c3, r2 = c2, r1 = c1;
+
+  while (need > 0) {
+    var s4 = getBatchStep(r4);
+    if (s4 > 0 && s4 * 50 <= need) { u4 += s4; r4 -= s4; need -= s4 * 50; continue; }
+    var s3 = getBatchStep(r3);
+    if (s3 > 0 && s3 * 20 <= need) { u3 += s3; r3 -= s3; need -= s3 * 20; continue; }
+    var s2 = getBatchStep(r2);
+    if (s2 > 0 && s2 * 10 <= need) { u2 += s2; r2 -= s2; need -= s2 * 10; continue; }
+    var s1 = getBatchStep(r1);
+    if (s1 > 0 && s1 * 1 <= need) { u1 += s1; r1 -= s1; need -= s1 * 1; continue; }
+    break;
+  }
+
+  var html = '📊 <b>庫存總積分：</b><span style="color:#38bdf8;font-weight:bold;">' + addPts + ' 分</span>（加上目前積分共 <b style="color:#fbbf24;">' + totalPts + ' 分</b>）<br/>';
+  if (bestTarget === 0) {
+    html += '🎯 <b>距離第一檔 1000 分還差：</b><span style="color:#f87171;font-weight:bold;">' + (1000 - totalPts) + ' 分</span>（建議先囤著，等湊滿 1000 分再開！）';
+  } else {
+    var overflow = totalPts - bestTarget;
+    html += '🏆 <b>最高可穩拿檔位：</b><span style="color:#34d399;font-weight:bold;">' + bestTarget + ' 分檔</span>';
+    if (nextTarget > bestTarget) {
+      html += '（距離下一檔 ' + nextTarget + ' 分還差 <span style="color:#fca5a5;">' + (nextTarget - totalPts) + ' 分</span>）<br/>';
+    } else {
+      html += '<br/>';
+    }
+    html += '✅ <b>防浪費精準開法（湊滿 ' + bestTarget + ' 分即停手）：</b><br/>';
+    html += '• 使用：優質 <b>' + u4 + '</b> 個 ＋ 高級 <b>' + u3 + '</b> 個 ＋ 中級 <b>' + u2 + '</b> 個 ＋ 初級 <b>' + u1 + '</b> 個<br/>';
+    if (need > 0) {
+      html += '<span style="color:#fbbf24;">⚠️ 注意：因遊戲按鈕強制批量扣減（如一次扣500/100），實際按下去會多溢出約 ' + (need) + ' 分以內，請留意按鈕顯示數字再點擊！</span><br/>';
+    }
+    if (overflow > 0) {
+      html += '💰 <b>省下留給下輪的庫存（共 ' + overflow + ' 分）：</b>優質剩 ' + (c4 - u4) + '｜高級剩 ' + (c3 - u3) + '｜中級剩 ' + (c2 - u2) + '｜初級剩 ' + (c1 - u1);
+    }
+  }
+  document.getElementById('siCalcResult').innerHTML = html;
+}
+calcSilicon();
+</script>
+
+
     <!-- ⚡ 家園體力回滿倒數器（4分/1點，上限200） -->
     <!-- 2. ⛏ 挖礦次數與最後衝刺計算機（單次 15 分鐘 / 賽季卡 +25 / 最多 3 隊） -->
     <section style="border-color: rgba(251, 191, 36, 0.5);">
@@ -464,6 +581,41 @@ window.addEventListener('load', () => {
         <li><b>賽季結算死線（12/23 23:00）：</b>中期結算前務必將所有「科技點數」全部點完，避免結算重置損失戰力（註：「賽季代幣」不會到期消失，可保留跨期累積使用）。</li>
       </ul>
     </section>
+<!-- 📦 補給系統合成規則＆6×6 畢業詞條速查 -->
+<section style="border-color: rgba(56, 189, 248, 0.5);">
+  <h2 style="color: #38bdf8;">
+    <span class="lang-zh">📦 補給系統合成規則＆6×6 畢業詞條速查</span>
+    <span class="lang-ja" style="display:none;">📦 補給システム合成ルール＆6×6 卒業オプション早見表</span>
+  </h2>
+  <div class="lang-zh" style="font-size:0.86rem; line-height:1.7; color:#e2e8f0;">
+    <div style="background:rgba(15,23,42,0.7); padding:8px 10px; border-radius:8px; border:1px solid #1e293b; margin-bottom:8px;">
+      <b style="color:#fbbf24;">🔄 合成公式與避坑三原則：</b><br/>
+      • <b>3 個超凡四星 ＝ 1 個超凡五星</b>（不限原色與詞條，低階四星務必全數留存升星）。<br/>
+      • <b>3 個超凡五星 ＝ 二次洗煉五星</b>（完全重置形狀與 3 條詞條；前期先湊滿整盤五星，後期再洗畢業詞條）。<br/>
+      • <b>獲取管道：</b>掛機與海域關卡、分解多餘碎片與低階補給換補給度、英雄招募、萬噸貨輪、賽季保底＆垃圾回收廠。
+    </div>
+    <ul style="padding-left:18px; margin:0 0 8px 0;">
+      <li><b style="color:#fca5a5;">⚔️ 主力輸出（法師／戰士）：</b>T0 必留 <b>暴擊傷害、攻擊加成(%)、技能增傷、冷卻縮減</b>（T1：暴擊率、固定攻擊）。</li>
+      <li><b style="color:#6ee7b7;">🛡️ 前排坦克：</b>T0 必留 <b>最終傷害減免(%)、生命加成(%)、防禦加成(%)</b>（T1：格擋、抗暴率）。</li>
+      <li><b style="color:#d8b4fe;">✨ 輔助／控制：</b>T0 必留 <b>冷卻縮減、全隊增益、治療增幅、生命加成(%)</b>（T1：出手速度、抗控）。</li>
+    </ul>
+    <div style="color:#93c5fd; font-size:0.83rem;">
+      💡 <b>6×6 排盤口訣：</b>先將 <b>L / T / Z 型</b> 異形 3 格貼緊四個角落，再用直條 <b>I 型</b> 填補中間縫隙；「塞滿最高星級數量」優先於單顆極品詞條！
+    </div>
+  </div>
+  <div class="lang-ja" style="display:none; font-size:0.86rem; line-height:1.7; color:#e2e8f0;">
+    <div style="background:rgba(15,23,42,0.7); padding:8px 10px; border-radius:8px; border:1px solid #1e293b; margin-bottom:8px;">
+      <b style="color:#fbbf24;">🔄 合成ルール＆注意点：</b><br/>
+      • <b>超凡★4 ×3 ＝ 超凡★5 ×1</b>（色やオプション不問。低品質の★4もすべて合成用に温存）。<br/>
+      • <b>超凡★5 ×3 ＝ 再合成★5</b>（形状と3つのオプションが完全リセット。序盤は盤面を★5で埋めるのを優先）。
+    </div>
+    <ul style="padding-left:18px; margin:0;">
+      <li><b style="color:#fca5a5;">⚔️ メイン火力：</b><b>会心ダメージ、攻撃力(%)、スキルダメージ増加、クールタイム短縮</b>を最優先。</li>
+      <li><b style="color:#6ee7b7;">🛡️ 前衛タンク：</b><b>最終ダメージ軽減(%)、HP(%)、防御力(%)</b>を最優先。</li>
+      <li><b style="color:#d8b4fe;">✨ サポート：</b><b>クールタイム短縮、味方全体バフ、回復効果増加、HP(%)</b>を最優先。</li>
+    </ul>
+  </div>
+</section>
 
 
     <!-- 5. 每週軍備競賽日曆 -->
@@ -679,11 +831,65 @@ window.addEventListener('load', () => {
         <div style="background:#0b1120; border-left:3px solid #38bdf8; padding:7px 10px; border-radius:6px; margin-bottom:6px;">
           <b style="color:#7dd3fc;">6×6 格子規劃基準：</b>共 36 格。藍 5 星～紅 4 星占 <b>4 格</b>（紅 5 星占 <b>3 格</b>）。建議以<b>每名英雄 8 件（32 格）</b>規劃資源。
         </div>
-        <div style="background:#0b1120; border:1px solid #334155; padding:8px 10px; border-radius:6px; margin-bottom:12px;">
-          📋 <b>全部 18 種隨機屬性：</b>壓制、威懾、護甲增強、抗性增強、生命、攻擊、技能強度、競技增傷、競技減傷、攻擊破除、技強破除、護甲穿透、抗性穿透、固傷增加、固傷減少、攻擊速度、高傷防禦、低傷增強。<br>
-          🗑 <b>優先當作合成素材（狗糧）的 9 種詞條：</b>攻擊破除、技強破除、護甲穿透、抗性穿透、固傷增加、固傷減少、攻擊速度、高傷防禦、低傷增強。<br>
-          <span style="color:#fbbf24;">（※ 例外：秦璃需保留「抗性穿透」；修女瑟琳娜、蜜雪兒等後排功能型英雄可帶 1～2 件「高傷防禦」。）</span>
-        </div>
+<div style="background:rgba(15,23,42,0.75); padding:10px 12px; border-radius:10px; border:1px solid #334155; font-size:0.85rem; line-height:1.65; color:#e2e8f0;">
+  <div style="font-weight:bold; color:#38bdf8; margin-bottom:6px;">📋 S4「過江龍」18 種隨機詞條留存＆五大職業分配速查</div>
+  
+  <div style="margin-bottom:6px; padding:6px 8px; background:rgba(16,185,129,0.12); border-left:3px solid #10b981; border-radius:4px;">
+    <b style="color:#6ee7b7;">✅ 優質必留（9 種｜畢業首選池）：</b><br/>
+    壓制、威懾、護甲增強、抗性增強、生命、攻擊、技能強度、競技增傷、競技減傷
+  </div>
+
+  <div style="margin-bottom:6px; padding:6px 8px; background:rgba(244,63,94,0.12); border-left:3px solid #f43f5e; border-radius:4px;">
+    <b style="color:#fda4af;">🗑️ 優先當合成狗糧（9 種｜僅供過渡或合成升星）：</b><br/>
+    攻擊破除、技強破除、護甲穿透、抗性穿透、固傷增加、固傷減少、攻擊速度、高傷防禦、低傷增強<br/>
+    <span style="color:#cbd5e1; font-size:0.8rem;">（※ 註：中後期主要靠技能爆發與受擊回怒，普攻「攻擊速度」收益低且佔格子，故列為狗糧）</span>
+  </div>
+
+  <div style="margin-bottom:8px; font-size:0.82rem; color:#fde047;">
+    ⚠️ <b>狗糧例外必留：</b><br/>
+    • <b>抗性穿透</b> → <b>秦璃</b> 專用必留。<br/>
+    • <b>高傷防禦</b> → <b>蜜雪兒</b>等後排治療／功能型輔助可留 <b>1～2 件</b>防被秒殺。
+  </div>
+
+  <div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #1e293b; font-size:0.83rem; line-height:1.65;">
+    <b style="color:#38bdf8;">🏆 超凡＆傳說角色五大定位優先級＆缺詞條過渡：</b>
+    <div style="color:#fde047; margin:4px 0 8px 0; font-size:0.8rem;">
+      📌 <b>資源總順位：</b>超凡主力輸出 ＞ 傳說主力輸出 ＞ 前排半肉戰士 ＞ 前排重裝純坦 ＞ 後排治療／輔助（高星級格子優先塞滿）
+    </div>
+
+    <div style="margin-bottom:7px; padding-left:8px; border-left:2px solid #c084fc;">
+      <b style="color:#d8b4fe;">1. 法術技能輸出（第一順位｜如 秦璃、超凡／傳說法師）：</b><br/>
+      • <b>畢業首選（必留池）：</b><b>抗性穿透（秦璃例外必留）、技能強度、競技增傷、壓制、威懾、攻擊</b>。<br/>
+      • <b>缺詞條暫用狗糧過渡：</b><b>技強破除 → 固傷增加 → 攻擊速度</b>（有優質詞條即替換吃掉）。
+    </div>
+
+    <div style="margin-bottom:7px; padding-left:8px; border-left:2px solid #f87171;">
+      <b style="color:#fca5a5;">2. 物理爆發輸出（第一順位｜如 李追遠、超凡／傳說射手與刺客）：</b><br/>
+      • <b>畢業首選（必留池）：</b><b>攻擊、競技增傷、壓制、威懾</b>。<br/>
+      • <b>缺詞條暫用狗糧過渡：</b><b>護甲穿透（打高防前排可留）→ 攻擊速度 → 固傷增加 → 攻擊破除</b>。
+    </div>
+
+    <div style="margin-bottom:7px; padding-left:8px; border-left:2px solid #fb923c;">
+      <b style="color:#fdba74;">3. 前排半肉戰士／持續輸出（第二順位｜如 山姆、超凡／傳說前排鬥士）：</b><br/>
+      • <b>畢業首選（必留池）：</b><b>攻擊、生命、競技增傷、競技減傷、護甲增強、抗性增強、壓制、威懾</b>。<br/>
+      • <b>缺詞條暫用狗糧過渡：</b><b>高傷防禦 → 固傷增加／固傷減少 → 攻擊速度</b>。
+    </div>
+
+    <div style="margin-bottom:7px; padding-left:8px; border-left:2px solid #38bdf8;">
+      <b style="color:#7dd3fc;">4. 前排重裝純坦克（第三順位｜如 鐵肘老大、超凡／傳說重裝盾衛）：</b><br/>
+      • <b>畢業首選（必留池）：</b><b>競技減傷、生命、護甲增強、抗性增強、威懾</b>。<br/>
+      • <b>缺詞條暫用狗糧過渡：</b><b>高傷防禦 → 固傷減少 → 攻擊破除／技強破除</b>。
+    </div>
+
+    <div style="padding-left:8px; border-left:2px solid #34d399;">
+      <b style="color:#6ee7b7;">5. 後排治療／功能輔助（第四順位｜如 蜜雪兒、超凡／傳說補師）：</b><br/>
+      • <b>畢業首選（必留池）：</b><b>高傷防禦（例外必留1～2件防秒殺）、生命、護甲增強、抗性增強、競技減傷、攻擊（提升治療回血量）</b>。<br/>
+      • <b>缺詞條暫用狗糧過渡：</b><b>固傷減少 → 攻擊速度</b>（加快普攻回怒）。
+    </div>
+  </div>
+</div>
+	
+
 
         <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">四、S4 熱門英雄補給搭配速查</div>
         <table>
@@ -1681,283 +1887,331 @@ var _0xb3e706=_0x3370;(function(_0x4f05bd,_0x33a7dd){var _0x31c00e=_0x3370,_0x44
 
 </script>
 <script>
-setInterval(() => {
-  const isJa = document.getElementById('btnLangJa')?.classList.contains('active');
-  const dict = [
-    ['！今天也要一起加油！', '！今日も一緒に頑張ろう！'],
-    ['安安，', 'こんにちは、'],
-    ['請先設定你的成員稱呼', 'メンバー名を設定してください'],
-    ['歡迎來到【黃金梅利號】！請先介紹一下你是誰（輸入遊戲暱稱）：', '【ゴーイングメリー号】へようこそ！ゲーム内のニックネームを入力してください：'],
-    ['確認報到', '登録確認'],
-    ['點此今日簽到', '本日の出席を登録'],
-    ['今日已簽到', '本日出席済'],
-    ['改名', '名前変更'],
-    ['已簽到', '出席済'],
-    ['今日尚未簽到名單', '本日の未出席リスト'],
-    ['複製催簽名單', '未出席リストをコピー'],
-    ['人）：', '名）：'],
-    ['聯盟商船刷新倒數 & 雙船獨立計時', '連盟商船更新＆2隻個別タイマー'],
-    ['S4 征服賽季 (每日11班)', 'S4 征服シーズン（毎日11便）'],
-    ['（含超凡時段）刷新倒數', '（UR時間帯含む）更新まで'],
-    ['下一班', '次の便'],
-    ['第 1 艘船：', '第1船：'],
-    ['第 2 艘船：', '第2船：'],
-    ['史詩 (2時30分)', 'SR (2時間30分)'],
-    ['傳說 (5時)', 'SSR (5時間)'],
-    ['超凡 (9時)', 'UR (9時間)'],
-    ['分後到', '分後に到着'],
-    ['開始倒數', '計測開始'],
-    ['取消', 'キャンセル'],
-    ['閒置中（尚未登船）', '待機中（未乗船）'],
-    ['走江踏浪模擬 & 殘局 AI 最高分分析', '走江踏浪シミュレーター＆AI最高得点分析'],
-    ['收合模擬器 ▲', 'シミュレーターを閉じる ▲'],
-    ['展開模擬器 ▼', 'シミュレーターを開く ▼'],
-    ['擺盤編輯', '盤面編集'],
-    ['清空', 'クリア'],
-    ['重開', 'リセット'],
-    ['AI 最高分建議：', 'AI最高得点提案：'],
-    ['前排', '前列']
-  ];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let node;
+// 1. 永久記憶暱稱（零閃爍隱藏彈窗）
+function getPermCrewName() {
+  var n = '';
+  try { n = localStorage.getItem('crew_memo_name') || localStorage.getItem('merry_user_name') || ''; } catch (e) {}
+  if (!n) {
+    var m = document.cookie.match(/(?:^|;\s*)crew_memo_perm=([^;]+)/);
+    if (m) n = decodeURIComponent(m[1]);
+  }
+  return (n || '').trim();
+}
+
+function savePermCrewName(val) {
+  try {
+    localStorage.setItem('crew_memo_name', val);
+    localStorage.setItem('merry_user_name', val);
+  } catch (e) {}
+  document.cookie = 'crew_memo_perm=' + encodeURIComponent(val) + '; max-age=315360000; path=/';
+}
+
+if (getPermCrewName() && !document.getElementById('hideModalStyle')) {
+  var stHide = document.createElement('style');
+  stHide.id = 'hideModalStyle';
+  stHide.textContent = '#checkinModalOverlay{display:none !important;}';
+  document.head.appendChild(stHide);
+}
+
+function enforceNoRePopup() {
+  var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  var node;
   while (node = walk.nextNode()) {
-    if (!node.nodeValue.trim()) continue;
-    dict.forEach(([zh, ja]) => {
-      if (isJa && node.nodeValue.includes(zh)) node.nodeValue = node.nodeValue.split(zh).join(ja);
-      if (!isJa && node.nodeValue.includes(ja)) node.nodeValue = node.nodeValue.split(ja).join(zh);
+    if (node.nodeValue && (node.nodeValue.trim() === '[-]' || node.nodeValue.trim() === '(')) {
+      node.nodeValue = '';
+    }
+  }
+  var overlay = document.getElementById('checkinModalOverlay');
+  if (!overlay) {
+    document.querySelectorAll('div, section').forEach(function(el) {
+      if (!overlay && el.textContent && el.textContent.indexOf('設定個人工具稱呼') !== -1) {
+        var st = window.getComputedStyle(el);
+        if (st.position === 'fixed' || Number(st.zIndex) > 50) overlay = el;
+      }
     });
   }
-}, 400);
+  if (!overlay) return;
 
-/* === 👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析（6x5邪祟區 + 2x5上陣區 + 3格休息區） === */
-(function initZouJiangSimulator() {
-  const oldSec = document.getElementById('zouJiangSimSec');
-  if (oldSec) oldSec.remove();
-
-  var dmSec = document.getElementById('dailyMasterSection') || document.querySelector('section');
-  var host = dmSec ? dmSec.parentElement : null;
-  if (!host) return;
-
-  function el(tag, css, txt) {
-    var n = document.createElement(tag);
-    if (css) n.style.cssText = css;
-    if (txt !== undefined) n.textContent = txt;
-    return n;
-  }
-
-  var sec = el('section', 'border:1.5px solid #a855f7;background:#0f172a;border-radius:14px;padding:14px;margin-bottom:14px;color:#f8fafc;');
-  sec.id = 'zouJiangSimSec';
-
-  var head = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;');
-  head.appendChild(el('h2', 'margin:0;font-size:1.02rem;color:#c084fc;', '👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析'));
-
-  var toggleBtn = el('button', 'padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:#1e293b;color:#c084fc;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;', '展開模擬器 ▼');
-  toggleBtn.type = 'button';
-  head.appendChild(toggleBtn);
-  sec.appendChild(head);
-
-  var wrap = el('div', 'display:none;margin-top:12px;padding-top:10px;border-top:1px solid #334155;');
-  sec.appendChild(wrap);
-
-  // board: 共 8 行 x 5 列（r=0~5 為上方 6x5 邪祟區；r=6~7 為下方 2x5 我方上陣區）；bench: 3 格休息區
-  var st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
-
-  function initGame() {
-    st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
-    for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-    st.bench = [ { type: 'li', lv: 1 }, null, null ];
-    st.board[0][4] = { kind: 'mob', hp: 1 };
-    render();
-  }
-
-  function spawnWave() {
-    var hpBase = Math.max(1, Math.floor(st.turn * 1.4));
-    var cols = [0, 1, 2, 3, 4].sort(function() { return Math.random() - 0.5; });
-    var cnt = (st.turn % 3 === 0 ? 4 : 3);
-    for (var i = 0; i < cnt; i++) {
-      var c = cols[i];
-      if (st.board[0][c]) continue;
-      var rnd = Math.random();
-      if (rnd < 0.16) st.board[0][c] = { kind: 'item', type: 'bottle' };
-      else if (rnd < 0.32) st.board[0][c] = { kind: 'item', type: 'scroll' };
-      else st.board[0][c] = { kind: 'mob', hp: hpBase + Math.floor(Math.random() * 2) };
+  var saved = getPermCrewName();
+  if (saved) {
+    savePermCrewName(saved);
+    overlay.style.display = 'none';
+    if (typeof syncAllNickInputs === 'function') {
+      try { syncAllNickInputs(saved); } catch (e) {}
     }
-  }
-
-  function addBench(type) {
-    for (var i = 0; i < 3; i++) {
-      if (!st.bench[i]) { st.bench[i] = { type: type, lv: 1 }; return; }
-    }
-  }
-
-  function getBestMove() {
-    if (st.over) return { tip: '💀 邪祟已侵入上陣區！請按「🔄 重開」再練一局。', cells: [] };
-    var bestVal = -99999, bestTip = '將休息區夥伴放到有邪祟的直列', bestCells = [];
-
-    function sim(desc, cells, fn) {
-      var cp = JSON.parse(JSON.stringify(st));
-      fn(cp);
-      var gain = 0, risk = 0;
-      for (var c = 0; c < 5; c++) {
-        for (var hr = 6; hr <= 7; hr++) {
-          var h = cp.board[hr][c];
-          if (!h) continue;
-          var atk = Math.pow(2, h.lv - 1);
-          if (h.type === 'li') {
-            var hits = Math.min(4, h.lv);
-            for (var k = 0; k < hits; k++) {
-              for (var r = 5; r >= 0; r--) {
-                var cell = cp.board[r][c];
-                if (!cell) continue;
-                if (cell.kind === 'mob') {
-                  var d = Math.min(cell.hp, atk); cell.hp -= d; gain += d * 12;
-                  if (cell.hp <= 0) { cp.board[r][c] = null; gain += 25; }
-                } else { cp.board[r][c] = null; gain += 45; }
-                break;
-              }
-            }
-          } else {
-            for (var r = 5; r >= 0; r--) {
-              var cell = cp.board[r][c];
-              if (cell && cell.kind === 'mob') {
-                var d = Math.min(cell.hp, atk); cell.hp -= d; gain += d * 12;
-                if (cell.hp <= 0) { cp.board[r][c] = null; gain += 25; }
-              }
-            }
-          }
+  } else {
+    overlay.style.display = 'flex';
+    var btn = overlay.querySelector('button');
+    var inp = document.getElementById('myCrewNameInput') || overlay.querySelector('input');
+    if (btn && !btn.dataset.permBound) {
+      btn.dataset.permBound = '1';
+      btn.addEventListener('click', function() {
+        if (inp && inp.value.trim()) {
+          savePermCrewName(inp.value.trim());
+          var s = document.createElement('style');
+          s.id = 'hideModalStyle';
+          s.textContent = '#checkinModalOverlay{display:none !important;}';
+          document.head.appendChild(s);
         }
-        if (cp.board[5][c] && cp.board[5][c].kind === 'mob') risk += 5000;
-        if (cp.board[4][c] && cp.board[4][c].kind === 'mob') risk += 120;
-      }
-      if (gain - risk > bestVal) { bestVal = gain - risk; bestTip = desc; bestCells = cells; }
+      });
     }
-
-    var heroSlots = [];
-    for (var hr = 6; hr <= 7; hr++) for (var c = 0; c < 5; c++) heroSlots.push([hr, c]);
-
-    for (var i = 0; i < heroSlots.length; i++) {
-      var r1 = heroSlots[i][0], c1 = heroSlots[i][1], h1 = st.board[r1][c1];
-      if (!h1) continue;
-      for (var j = 0; j < heroSlots.length; j++) {
-        if (i === j) continue;
-        var r2 = heroSlots[j][0], c2 = heroSlots[j][1], h2 = st.board[r2][c2];
-        var pos1 = (r1 === 6 ? '前排' : '後排') + '第' + (c1 + 1) + '列';
-        var pos2 = (r2 === 6 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
-        if (h2 && h1.type === h2.type && h1.lv === h2.lv && h1.lv < 10) {
-          sim('🔥 合成升級：將' + pos1 + '拖到' + pos2 + '合成 Lv.' + (h1.lv + 1) + '（攻擊翻倍）', [r1 + '-' + c1, r2 + '-' + c2], function(cp) { cp.board[r2][c2].lv++; cp.board[r1][c1] = null; });
-        } else {
-          sim('🔄 調度位置：將' + pos1 + '夥伴移至' + pos2, [r1 + '-' + c1, r2 + '-' + c2], function(cp) { var t = cp.board[r2][c2]; cp.board[r2][c2] = cp.board[r1][c1]; cp.board[r1][c1] = t; });
-        }
-      }
-    }
-    for (var b = 0; b < 3; b++) {
-      if (!st.bench[b]) continue;
-      for (var j = 0; j < heroSlots.length; j++) {
-        var r2 = heroSlots[j][0], c2 = heroSlots[j][1];
-        if (!st.board[r2][c2]) {
-          var p2 = (r2 === 6 ? '前排' : '後排') + '第' + (c2 + 1) + '列';
-          sim('✨ 放置上陣：將休息區第' + (b + 1) + '格夥伴放到' + p2, ['b-' + b, r2 + '-' + c2], function(cp) { cp.board[r2][c2] = cp.bench[b]; cp.bench[b] = null; });
-        }
-      }
-    }
-    if (bestVal < -2000) bestTip = '⚠️ 危險！最底排有邪祟即將衝線，建議立刻用【🔥火焰符】或【❄️冰凍符】！';
-    return { tip: bestTip, cells: bestCells };
   }
+}
+enforceNoRePopup();
+setInterval(enforceNoRePopup, 300);
 
-  function nextTurn() {
+// 2. 走江踏浪模擬器核心（攻略真實分工：追遠打道具/單體、秦璃貫穿整列）
+var zjState = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
+
+function zjEl(tag, css, txt) {
+  var n = document.createElement(tag);
+  if (css) n.style.cssText = css;
+  if (txt !== undefined) n.textContent = txt;
+  return n;
+}
+
+function zjInitGame() {
+  zjState = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
+  for (var r = 0; r < 8; r++) zjState.board[r] = [null, null, null, null, null];
+  zjState.bench = [{ type: 'li', lv: 1 }, null, null];
+  zjState.board[0][4] = { kind: 'mob', hp: 1 };
+  zjRender();
+}
+
+function zjSpawnWave() {
+  var hpBase = Math.max(1, Math.floor(zjState.turn * 1.4));
+  var cols = [0, 1, 2, 3, 4].sort(function() { return Math.random() - 0.5; });
+  var cnt = (zjState.turn % 3 === 0 ? 4 : 3);
+  for (var i = 0; i < cnt; i++) {
+    var c = cols[i];
+    if (zjState.board[0][c]) continue;
+    var rnd = Math.random();
+    if (rnd < 0.14) zjState.board[0][c] = { kind: 'item', type: 'bottle' };
+    else if (rnd < 0.28) zjState.board[0][c] = { kind: 'item', type: 'scroll' };
+    else zjState.board[0][c] = { kind: 'mob', hp: hpBase + Math.floor(Math.random() * 2) };
+  }
+}
+
+function zjAddBench(type) {
+  for (var i = 0; i < 3; i++) {
+    if (!zjState.bench[i]) { zjState.bench[i] = { type: type, lv: 1 }; return; }
+  }
+}
+
+function zjNextTurn() {
+  for (var r = 6; r <= 7; r++) {
     for (var c = 0; c < 5; c++) {
-      for (var hr = 6; hr <= 7; hr++) {
-        var h = st.board[hr][c];
-        if (!h) continue;
-        var atk = Math.pow(2, h.lv - 1);
-        if (h.type === 'li') {
-          var shots = Math.min(4, h.lv);
-          for (var s = 0; s < shots; s++) {
-            for (var r = 5; r >= 0; r--) {
-              var cell = st.board[r][c];
-              if (!cell) continue;
-              if (cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
-              else { var nt = (cell.type === 'bottle') ? 'qin' : 'li'; st.board[r][c] = null; st.score += 15; addBench(nt); }
-              break;
-            }
+      var h = zjState.board[r][c];
+      if (!h) continue;
+      var dmg = h.lv * (h.type === 'qin' ? 2 : 1);
+      if (h.type === 'li') {
+        for (var mr = 5; mr >= 0; mr--) {
+          var frontCell = zjState.board[mr][c];
+          if (!frontCell) continue;
+          if (frontCell.kind === 'item') {
+            zjState.board[mr][c] = null;
+            zjState.score += 10;
+            zjAddBench(frontCell.type === 'bottle' ? 'qin' : 'li');
+          } else if (frontCell.kind === 'mob') {
+            frontCell.hp -= dmg;
+            if (frontCell.hp <= 0) { zjState.board[mr][c] = null; zjState.score += 15; }
           }
-        } else {
-          for (var r = 5; r >= 0; r--) {
-            var cell = st.board[r][c];
-            if (cell && cell.kind === 'mob') { cell.hp -= atk; if (cell.hp <= 0) { st.board[r][c] = null; st.score += 10 * st.turn; } }
+          break;
+        }
+      } else if (h.type === 'qin') {
+        for (var qr = 5; qr >= 0; qr--) {
+          var qCell = zjState.board[qr][c];
+          if (qCell && qCell.kind === 'mob') {
+            qCell.hp -= dmg;
+            if (qCell.hp <= 0) { zjState.board[qr][c] = null; zjState.score += 15; }
           }
         }
       }
     }
-    if (!st.frozen) {
-      for (var c = 0; c < 5; c++) { if (st.board[5][c] && st.board[5][c].kind === 'mob') st.over = true; }
-      if (!st.over) {
-        for (var r = 5; r >= 1; r--) for (var c = 0; c < 5; c++) st.board[r][c] = st.board[r - 1][c];
-        st.board[0] = [null, null, null, null, null];
-        st.turn++; spawnWave();
-      }
-    } else { st.frozen = false; st.turn++; }
-    render();
   }
-  function handleEditClick(z, a, b) {
-    st.over = false;
-    if (z === 'board' && a < 6) {
-      var cur = st.board[a][b];
-      if (!cur) {
-        var hpStr = prompt('👻 請輸入此格邪祟血量 (HP)：', '1');
-        if (hpStr === null) return;
-        var hpNum = parseInt(hpStr, 10);
-        if (hpNum > 0) st.board[a][b] = { kind: 'mob', hp: hpNum };
-      } else if (cur.kind === 'mob') {
-        st.board[a][b] = { kind: 'item', type: 'scroll' };
-      } else if (cur.kind === 'item' && cur.type === 'scroll') {
-        st.board[a][b] = { kind: 'item', type: 'bottle' };
-      } else {
-        st.board[a][b] = null;
+  if (!zjState.frozen) {
+    for (var c2 = 0; c2 < 5; c2++) {
+      if (zjState.board[5][c2] && zjState.board[5][c2].kind === 'mob') { zjState.over = true; zjRender(); return; }
+    }
+    for (var r2 = 5; r2 >= 1; r2--) {
+      for (var c3 = 0; c3 < 5; c3++) {
+        var upper = zjState.board[r2 - 1][c3];
+        if (upper && upper.kind === 'item' && r2 === 5) zjState.board[r2 - 1][c3] = null;
+        else { zjState.board[r2][c3] = upper; zjState.board[r2 - 1][c3] = null; }
       }
+    }
+    zjState.turn++;
+    zjSpawnWave();
+  } else {
+    zjState.frozen = false;
+    zjState.turn++;
+  }
+  zjRender();
+}
+
+function zjGetBestMove() {
+  if (zjState.over) return { tip: '遊戲已結束，請按「🔄 重開」或「🛠️ 擺盤編輯」重新分析。', cells: [] };
+  var colInfo = [], benchEmpty = 0;
+  for (var bi0 = 0; bi0 < 3; bi0++) { if (!zjState.bench[bi0]) benchEmpty++; }
+
+  for (var col = 0; col < 5; col++) {
+    var mobCnt = 0, totalHp = 0, frontMobRow = -1, frontMobHp = 0, frontItemRow = -1, frontItemType = '';
+    for (var row = 5; row >= 0; row--) {
+      var cell = zjState.board[row][col];
+      if (!cell) continue;
+      if (cell.kind === 'mob') {
+        mobCnt++; totalHp += cell.hp;
+        if (frontMobRow === -1) { frontMobRow = row; frontMobHp = cell.hp; }
+      } else if (cell.kind === 'item') {
+        if (frontMobRow === -1 && frontItemRow === -1) { frontItemRow = row; frontItemType = cell.type; }
+      }
+    }
+    var colDmg = 0, hasLi = false, hasQin = false;
+    for (var hr = 6; hr <= 7; hr++) {
+      var h = zjState.board[hr][col];
+      if (!h) continue;
+      colDmg += h.lv * (h.type === 'qin' ? 2 : 1);
+      if (h.type === 'li') hasLi = true;
+      if (h.type === 'qin') hasQin = true;
+    }
+    colInfo.push({ col: col, mobCnt: mobCnt, totalHp: totalHp, frontMobRow: frontMobRow, frontMobHp: frontMobHp, frontItemRow: frontItemRow, frontItemType: frontItemType, colDmg: colDmg, hasLi: hasLi, hasQin: hasQin });
+  }
+
+  for (var c1 = 0; c1 < 5; c1++) {
+    var info1 = colInfo[c1];
+    if (info1.frontMobRow === 5 && info1.colDmg < info1.frontMobHp) {
+      for (var sr = 6; sr <= 7; sr++) {
+        for (var sc = 0; sc < 5; sc++) {
+          if (sc === c1 || !zjState.board[sr][sc]) continue;
+          if (colInfo[sc].frontMobRow < 4) {
+            var tr = !zjState.board[6][c1] ? 6 : (!zjState.board[7][c1] ? 7 : 6);
+            return { tip: '🚨 第 ' + (c1 + 1) + ' 列邪祟壓到底線（HP:' + info1.frontMobHp + '）！立刻將第 ' + (sc + 1) + ' 列的【' + (zjState.board[sr][sc].type === 'qin' ? '秦璃' : '追遠') + '】調來救援，或使用🔥火/❄️冰！', cells: [sr + '-' + sc, tr + '-' + c1, '5-' + c1] };
+          }
+        }
+      }
+      return { tip: '🚨 第 ' + (c1 + 1) + ' 列邪祟已達底線！建議立刻點擊「🔥火」清列或「❄️冰」凍結！', cells: ['5-' + c1] };
+    }
+  }
+
+  if (benchEmpty === 0) {
+    var bestDropCol = 0;
+    for (var c2 = 1; c2 < 5; c2++) { if (colInfo[c2].totalHp > colInfo[bestDropCol].totalHp) bestDropCol = c2; }
+    var dropRow = !zjState.board[6][bestDropCol] ? 6 : (!zjState.board[7][bestDropCol] ? 7 : -1);
+    if (dropRow !== -1) return { tip: '⚠️ 休息區已滿（3/3）！先將休息區夥伴派至第 ' + (bestDropCol + 1) + ' 列騰出空位，避免打破道具領不到新夥伴！', cells: ['b-0', dropRow + '-' + bestDropCol] };
+  }
+
+  if (benchEmpty > 0) {
+    for (var c3 = 0; c3 < 5; c3++) {
+      var info3 = colInfo[c3];
+      if (info3.frontItemRow !== -1 && !info3.hasLi) {
+        var itemLabel = info3.frontItemType === 'bottle' ? '血瓷瓶（出秦璃）' : '追遠密卷（出追遠）';
+        for (var lr = 6; lr <= 7; lr++) {
+          for (var lc = 0; lc < 5; lc++) {
+            var lh = zjState.board[lr][lc];
+            if (lh && lh.type === 'li' && colInfo[lc].frontMobRow < 4) {
+              var tRow3 = !zjState.board[6][c3] ? 6 : (!zjState.board[7][c3] ? 7 : 6);
+              return { tip: '📕 第 ' + (c3 + 1) + ' 列有【' + itemLabel + '】！將第 ' + (lc + 1) + ' 列的【李追遠】調至第 ' + (c3 + 1) + ' 列打破拿人（秦璃打不到道具）！', cells: [lr + '-' + lc, tRow3 + '-' + c3, info3.frontItemRow + '-' + c3] };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  var bestQinCol = -1, maxMobs = 1;
+  for (var c4 = 0; c4 < 5; c4++) {
+    if (!colInfo[c4].hasQin && colInfo[c4].mobCnt > maxMobs) { maxMobs = colInfo[c4].mobCnt; bestQinCol = c4; }
+  }
+  if (bestQinCol !== -1) {
+    for (var qr = 6; qr <= 7; qr++) {
+      for (var qc = 0; qc < 5; qc++) {
+        var qh = zjState.board[qr][qc];
+        if (qh && qh.type === 'qin' && colInfo[qc].mobCnt <= 1 && colInfo[qc].frontMobRow < 4) {
+          var qTargetR = !zjState.board[6][bestQinCol] ? 6 : (!zjState.board[7][bestQinCol] ? 7 : 6);
+          return { tip: '⚡ 第 ' + (bestQinCol + 1) + ' 列聚集 ' + maxMobs + ' 隻邪祟！建議將【秦璃】調至該列發揮「整列貫穿」最大效益！', cells: [qr + '-' + qc, qTargetR + '-' + bestQinCol] };
+        }
+      }
+    }
+  }
+
+  for (var r5 = 6; r5 <= 7; r5++) {
+    for (var c5 = 0; c5 < 5; c5++) {
+      var a = zjState.board[r5][c5];
+      if (!a || a.lv >= 10) continue;
+      for (var r6 = 6; r6 <= 7; r6++) {
+        for (var c6 = 0; c6 < 5; c6++) {
+          if (r5 === r6 && c5 === c6) continue;
+          var b = zjState.board[r6][c6];
+          if (b && b.type === a.type && b.lv === a.lv) {
+            var aDmg = a.lv * (a.type === 'qin' ? 2 : 1);
+            var remainDmg = colInfo[c5].colDmg - aDmg;
+            if (!(colInfo[c5].frontMobRow >= 4 && remainDmg < colInfo[c5].frontMobHp)) {
+              var hName = a.type === 'li' ? '追遠' : '秦璃';
+              return { tip: '✨ 盤面安全不會漏怪！建議將【' + hName + ' Lv' + a.lv + '】合成為 Lv' + (a.lv + 1) + ' 提升火力！', cells: [r5 + '-' + c5, r6 + '-' + c6] };
+            }
+          }
+        }
+      }
+    }
+  }
+  return { tip: '✅ 目前陣型穩固（追遠破道具、秦璃貫穿整列、休息區留空位），可繼續推進回合！', cells: [] };
+}
+
+function zjHandleEditClick(z, a, b) {
+  zjState.over = false;
+  if (z === 'board' && a < 6) {
+    var cur = zjState.board[a][b];
+    if (!cur) {
+      var hpStr = prompt('👻 請輸入此格邪祟血量 (HP)：', '1');
+      if (hpStr === null) return;
+      var hpNum = parseInt(hpStr, 10);
+      if (hpNum > 0) zjState.board[a][b] = { kind: 'mob', hp: hpNum };
+    } else if (cur.kind === 'mob') zjState.board[a][b] = { kind: 'item', type: 'bottle' };
+    else if (cur.kind === 'item' && cur.type === 'bottle') zjState.board[a][b] = { kind: 'item', type: 'scroll' };
+    else zjState.board[a][b] = null;
+  } else {
+    var hCur = (z === 'board') ? zjState.board[a][b] : zjState.bench[a];
+    if (!hCur) {
+      var lv1 = parseInt(prompt('🧿 設定為【李追遠】，請輸入等級 (1~10)：', '1') || '1', 10);
+      var obj1 = { type: 'li', lv: Math.min(10, Math.max(1, lv1 || 1)) };
+      if (z === 'board') zjState.board[a][b] = obj1; else zjState.bench[a] = obj1;
+    } else if (hCur.type === 'li') {
+      var lv2 = parseInt(prompt('⚡ 切換為【秦璃】，請輸入等級 (1~10)：', String(hCur.lv)) || '1', 10);
+      var obj2 = { type: 'qin', lv: Math.min(10, Math.max(1, lv2 || 1)) };
+      if (z === 'board') zjState.board[a][b] = obj2; else zjState.bench[a] = obj2;
     } else {
-      var hCur = (z === 'board') ? st.board[a][b] : st.bench[a];
-      if (!hCur) {
-        var lv1 = parseInt(prompt('🧿 設定為【李追遠】，請輸入等級 (1~10)：', '1') || '1', 10);
-        var obj1 = { type: 'li', lv: Math.min(10, Math.max(1, lv1 || 1)) };
-        if (z === 'board') st.board[a][b] = obj1; else st.bench[a] = obj1;
-      } else if (hCur.type === 'li') {
-        var lv2 = parseInt(prompt('⚡ 切換為【秦璃】，請輸入等級 (1~10)：', String(hCur.lv)) || '1', 10);
-        var obj2 = { type: 'qin', lv: Math.min(10, Math.max(1, lv2 || 1)) };
-        if (z === 'board') st.board[a][b] = obj2; else st.bench[a] = obj2;
-      } else {
-        if (z === 'board') st.board[a][b] = null; else st.bench[a] = null;
-      }
+      if (z === 'board') zjState.board[a][b] = null; else zjState.bench[a] = null;
     }
-    render();
   }
+  zjRender();
+}
 
-  function clickCell(z, a, b) {
-    if (st.editMode) { handleEditClick(z, a, b); return; }
-    if (st.over) return;
-    if (st.sel && st.sel.z === 'fire') {
-      for (var r = 0; r < 6; r++) { if (st.board[r][b] && st.board[r][b].kind === 'mob') st.score += 10; st.board[r][b] = null; }
-      st.fire--; st.sel = null; render(); return;
-    }
-    if (!st.sel) {
-      if (z === 'bench' && st.bench[a]) st.sel = { z: 'bench', i: a };
-      else if (z === 'board' && a >= 6 && st.board[a][b]) st.sel = { z: 'board', r: a, c: b };
-      render(); return;
-    }
-    var ok = false;
-    if (st.sel.z === 'bench' && z === 'board' && a >= 6 && !st.board[a][b]) {
-      st.board[a][b] = st.bench[st.sel.i]; st.bench[st.sel.i] = null; ok = true;
-    } else if (st.sel.z === 'board' && z === 'board' && a >= 6 && (st.sel.r !== a || st.sel.c !== b)) {
-      var s = st.board[st.sel.r][st.sel.c], d = st.board[a][b];
-      if (!d) { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = null; ok = true; }
-      else if (s.type === d.type && s.lv === d.lv && d.lv < 10) { d.lv++; st.board[st.sel.r][st.sel.c] = null; st.score += d.lv * 20; ok = true; }
-      else { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = d; ok = true; }
-    }
-    st.sel = null;
-    if (ok) nextTurn(); else render();
+function zjClickCell(z, a, b) {
+  if (zjState.editMode) { zjHandleEditClick(z, a, b); return; }
+  if (zjState.over) return;
+  if (zjState.sel && zjState.sel.z === 'fire') {
+    for (var r = 0; r < 6; r++) { if (zjState.board[r][b] && zjState.board[r][b].kind === 'mob') zjState.score += 10; zjState.board[r][b] = null; }
+    zjState.fire--; zjState.sel = null; zjRender(); return;
   }
+  if (!zjState.sel) {
+    if (z === 'bench' && zjState.bench[a]) zjState.sel = { z: 'bench', i: a };
+    else if (z === 'board' && a >= 6 && zjState.board[a][b]) zjState.sel = { z: 'board', r: a, c: b };
+    zjRender(); return;
+  }
+  var ok = false;
+  if (zjState.sel.z === 'bench' && z === 'board' && a >= 6 && !zjState.board[a][b]) {
+    zjState.board[a][b] = zjState.bench[zjState.sel.i]; zjState.bench[zjState.sel.i] = null; ok = true;
+  } else if (zjState.sel.z === 'board' && z === 'board' && a >= 6 && (zjState.sel.r !== a || zjState.sel.c !== b)) {
+    var s = zjState.board[zjState.sel.r][zjState.sel.c], d = zjState.board[a][b];
+    if (!d) { zjState.board[a][b] = s; zjState.board[zjState.sel.r][zjState.sel.c] = null; ok = true; }
+    else if (s.type === d.type && s.lv === d.lv && d.lv < 10) { d.lv++; zjState.board[zjState.sel.r][zjState.sel.c] = null; zjState.score += d.lv * 20; ok = true; }
+    else { zjState.board[a][b] = s; zjState.board[zjState.sel.r][zjState.sel.c] = d; ok = true; }
+  }
+  zjState.sel = null;
+  if (ok) zjNextTurn(); else zjRender();
+}
 
-function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
+function zjReadNumber(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
   try {
     var sw = Math.max(16, Math.round(w));
     var sh = Math.max(16, Math.round(h));
@@ -1968,21 +2222,20 @@ function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
     sctx.drawImage(srcCanvas, x, y, w, h, 0, 0, sw, sh);
     var d = sctx.getImageData(0, 0, sw, sh).data;
 
-    // 1. 擷取數字像素（遊戲數字為亮白或亮金白填充）
     var mask = new Uint8Array(sw * sh);
     for (var py = 0; py < sh; py++) {
       for (var px = 0; px < sw; px++) {
         var idx = (py * sw + px) * 4;
         var r = d[idx], g = d[idx + 1], b = d[idx + 2];
-        var isWhite = (r > 188 && g > 188 && b > 188 && Math.abs(r - b) < 40);
-        var isGoldNum = isSmallLv && (r > 165 && g > 155 && b > 125 && Math.abs(r - b) < 70);
-        if (isWhite || isGoldNum) mask[py * sw + px] = 1;
+        var minVal = isSmallLv ? 162 : 190;
+        if (r > minVal && g > minVal && b > (minVal - 30) && Math.abs(r - b) < 60) {
+          mask[py * sw + px] = 1;
+        }
       }
     }
 
-    // 2. 尋找連通數字區塊（針對角色小等級字體放寬最小像素數）
-    var minCount = isSmallLv ? 5 : 9;
-    var minHeightRatio = isSmallLv ? 0.28 : 0.42;
+    var minCount = isSmallLv ? 4 : 8;
+    var minHeightRatio = isSmallLv ? 0.22 : 0.40;
     var visited = new Uint8Array(sw * sh);
     var blobs = [];
     for (var y0 = 0; y0 < sh; y0++) {
@@ -2009,7 +2262,7 @@ function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
           }
         }
         var bw = maxX - minX + 1, bh = maxY - minY + 1;
-        if (count >= minCount && bh >= sh * minHeightRatio && bw >= 2) {
+        if (count >= minCount && bh >= sh * minHeightRatio && bw >= 2 && bw <= sw * 0.72) {
           blobs.push({ minX: minX, maxX: maxX, minY: minY, maxY: maxY, w: bw, h: bh, count: count });
         }
       }
@@ -2017,12 +2270,10 @@ function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
 
     if (blobs.length === 0) return fallbackVal;
     blobs.sort(function(a, b) { return a.minX - b.minX; });
-
     if (blobs.length >= 2 && blobs[0].minX <= 1 && (blobs[1].minX - blobs[0].maxX) >= 3) {
       blobs.shift();
     }
 
-    // 3. 辨識單一數字 0~9
     function recognizeDigit(b) {
       var ratio = b.w / b.h;
       var gw = b.w + 2, gh = b.h + 2;
@@ -2059,32 +2310,34 @@ function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
         }
       }
 
-      var topPx = 0, botPx = 0, leftPx = 0, rightPx = 0, topRowPx = 0, botRowPx = 0;
+      var topPx = 0, botPx = 0, leftPx = 0, rightPx = 0, botLeftPx = 0, botRightPx = 0, botRowPx = 0;
       var midY = (b.minY + b.maxY) / 2, midX = (b.minX + b.maxX) / 2;
       for (var y2 = b.minY; y2 <= b.maxY; y2++) {
         for (var x2 = b.minX; x2 <= b.maxX; x2++) {
           if (!mask[y2 * sw + x2]) continue;
           if (y2 <= midY) topPx++; else botPx++;
           if (x2 <= midX) leftPx++; else rightPx++;
-          if (y2 <= b.minY + 1) topRowPx++;
+          if (y2 > midY && x2 <= midX) botLeftPx++;
+          if (y2 > midY && x2 > midX) botRightPx++;
           if (y2 >= b.maxY - 1) botRowPx++;
         }
       }
 
+      if (holes >= 1 && (isSmallLv || botLeftPx <= botRightPx * 0.65)) {
+        if (isSmallLv && Math.abs(topPx - botPx) < b.count * 0.12 && Math.abs(leftPx - rightPx) < b.count * 0.12) return '0';
+        return '4';
+      }
       if (holes >= 2) return '8';
       if (holes === 1) {
         if (Math.abs(topPx - botPx) < b.count * 0.14 && Math.abs(leftPx - rightPx) < b.count * 0.14) return '0';
-        if (rightPx > leftPx * 1.12 && botPx >= topPx * 0.80) return '4';
         if (botPx > topPx * 1.15) return '6';
         return '9';
       }
-      // 先判斷頂重腳輕的 7，再判斷窄瘦的 1，剩下的才是 2、5、3
       if (topPx > botPx * 1.42) return '7';
-      if (ratio < 0.61) return '1';
-      if (botRowPx >= b.w * 0.68 && botPx >= topPx * 0.88) return '2';
+      if (botRowPx >= b.w * 0.58 && ratio >= 0.48) return '2';
+      if (ratio < 0.54) return '1';
       if (leftPx > rightPx * 1.12 && topPx > botPx) return '5';
       return '3';
-
     }
 
     var str = '';
@@ -2096,10 +2349,10 @@ function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
   }
 }
 
-function importScreenshotFile(file, btnEl) {
+function zjImportFile(file, btnEl) {
   if (!file) return;
   btnEl.disabled = true;
-  btnEl.textContent = '⏳ AI 辨識盤面與數字中...';
+  btnEl.textContent = '⏳ AI 自動對齊盤面中...';
   var img = new Image();
   img.onload = function() {
     var cvs = document.createElement('canvas');
@@ -2108,27 +2361,65 @@ function importScreenshotFile(file, btnEl) {
     var ctx = cvs.getContext('2d');
     ctx.drawImage(img, 0, 0);
 
-    for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-    st.bench = [null, null, null];
-    st.over = false;
-    st.sel = null;
+    for (var r = 0; r < 8; r++) zjState.board[r] = [null, null, null, null, null];
+    zjState.bench = [null, null, null];
+    zjState.over = false;
+    zjState.sel = null;
+
+    // 1. 自動偵測下方「米黃色休息區面板」的頂部 Y 座標作為基準線（解決不同截圖裁切高度偏移）
+    var fullData = ctx.getImageData(0, 0, cvs.width, cvs.height).data;
+    var benchBannerY = Math.round(cvs.height * 0.80);
+    for (var y = Math.round(cvs.height * 0.65); y < Math.round(cvs.height * 0.90); y++) {
+      var creamPx = 0;
+      for (var x = Math.round(cvs.width * 0.2); x < Math.round(cvs.width * 0.8); x += 4) {
+        var idx = (y * cvs.width + x) * 4;
+        var r0 = fullData[idx], g0 = fullData[idx + 1], b0 = fullData[idx + 2];
+        // 米黃色休息區底板 (R>215, G>200, B>140)
+        if (r0 > 215 && g0 > 200 && b0 > 135 && b0 < 195) creamPx++;
+      }
+      if (creamPx > (cvs.width * 0.6 / 4) * 0.65) {
+        benchBannerY = y;
+        break;
+      }
+    }
+
+    // 依據偵測到的休息區基準線，精準反推上方 6x5 石板區與中間 2x5 上陣區真實座標
+    // 完整未裁切截圖 benchBannerY 約在 0.818；裁掉頂部截圖約在 0.798
+    var scaleRef = benchBannerY / 0.818;
+    var topY = cvs.height * 0.178 - (cvs.height - scaleRef) * 0.85;
+    if (topY < 0) topY = cvs.height * 0.005;
+    var boardBottomY = benchBannerY - cvs.height * 0.215;
+    var cellH = (boardBottomY - topY) / 6;
+
+    var heroTopY = benchBannerY - cvs.height * 0.175;
+    var heroEndY = benchBannerY - cvs.height * 0.028;
+    var heroCellH = (heroEndY - heroTopY) / 2;
+
+    var startX = cvs.width * 0.015;
+    var cellW = (cvs.width * 0.97) / 5;
+    // 若左右有留黑邊（未裁切圖），自動縮回 0.118 ~ 0.882
+    var edgeIdx = (Math.round(topY + cellH * 0.5) * cvs.width + Math.round(cvs.width * 0.05)) * 4;
+    if (fullData[edgeIdx] < 45 && fullData[edgeIdx + 1] < 55 && fullData[edgeIdx + 2] < 70) {
+      startX = cvs.width * 0.118;
+      cellW = (cvs.width * 0.764) / 5;
+    }
 
     function scanCell(x, y, w, h) {
       var d = ctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data;
-      var total = 0, vivid = 0, darkHair = 0, pureRed = 0, qinPurple = 0, liGold = 0, greenBadge = 0, blueText = 0;
+      var total = 0, vivid = 0, darkHair = 0, pureRed = 0, qinPurple = 0, liGold = 0, greenBadge = 0, blueText = 0, bossYellow = 0;
       for (var i = 0; i < d.length; i += 4) {
         total++;
         var r = d[i], g = d[i + 1], b = d[i + 2];
         var max = Math.max(r, g, b), min = Math.min(r, g, b);
         if (max - min > 50) vivid++;
         if (r < 85 && g < 85 && b < 95) darkHair++;
-        if (r > 160 && g < 85 && b < 85) pureRed++;
-        // 秦璃的鮮明紫髮與紫衣
+        if (r > 145 && r > g * 1.6 && r > b * 1.5) pureRed++;
         if (b > 95 && b > g + 22 && r > 70) qinPurple++;
-        // 李追遠的亮金黃衣領與道袍
         if (r > 205 && g > 155 && b < 85) liGold++;
         if (g > 150 && r < 130 && b > 95 && (g - r) > 35) greenBadge++;
         if (b > 155 && r < 130 && g > 100) blueText++;
+        // 大型工頭怪黃色安全帽 (R>210, G>165, B<75)
+        if (r > 210 && g > 165 && b < 75) bossYellow++;
       }
       return {
         vividRatio: vivid / total,
@@ -2137,858 +2428,203 @@ function importScreenshotFile(file, btnEl) {
         qinPurpleRatio: qinPurple / total,
         liGoldRatio: liGold / total,
         greenRatio: greenBadge / total,
-        blueRatio: blueText / total
+        blueRatio: blueText / total,
+        bossYellowRatio: bossYellow / total
       };
     }
 
-    // 1. 掃描上方 6x5 石板區（Y: 17.8% ~ 58.6%）
-    var startX = cvs.width * 0.118, cellW = (cvs.width * 0.764) / 5;
-    var topY = cvs.height * 0.178, cellH = (cvs.height * 0.408) / 6;
+    // 2. 掃描上方 6x5 石板區（包含大體型工頭怪跨格血條偵測）
     var mobCount = 0, itemCount = 0;
-
     for (var r2 = 0; r2 < 6; r2++) {
       for (var c = 0; c < 5; c++) {
         var cx = startX + c * cellW, cy = topY + r2 * cellH;
-        var center = scanCell(cx + cellW * 0.20, cy + cellH * 0.10, cellW * 0.60, cellH * 0.60);
-        var badge = scanCell(cx + cellW * 0.14, cy + cellH * 0.68, cellW * 0.72, cellH * 0.26);
+        var center = scanCell(cx + cellW * 0.18, cy + cellH * 0.10, cellW * 0.64, cellH * 0.60);
+        var badge = scanCell(cx + cellW * 0.12, cy + cellH * 0.68, cellW * 0.76, cellH * 0.28);
 
-        if (badge.greenRatio < 0.02 && (center.redRatio > 0.03 || center.qinPurpleRatio > 0.08) && center.vividRatio > 0.16) {
-          var itemType = (center.redRatio >= 0.025) ? 'scroll' : 'bottle';
-          st.board[r2][c] = { kind: 'item', type: itemType };
+        // 追遠密卷（紅紫書卷）或血瓷瓶（紅瓶）：無綠色鬼火血條
+        if (badge.greenRatio < 0.015 && (center.redRatio > 0.015 || center.qinPurpleRatio > 0.08) && center.vividRatio > 0.16 && center.bossYellowRatio < 0.03) {
+          var itemType = (center.redRatio >= 0.025 && center.qinPurpleRatio < 0.06) ? 'bottle' : 'scroll';
+          zjState.board[r2][c] = { kind: 'item', type: itemType };
           itemCount++;
-        } else if (badge.greenRatio >= 0.02 || (center.darkRatio > 0.12 && badge.vividRatio > 0.10)) {
-          var hpVal = readNumberFromRegion(cvs, cx + cellW * 0.42, cy + cellH * 0.71, cellW * 0.46, cellH * 0.23, 1, false);
-          st.board[r2][c] = { kind: 'mob', hp: hpVal };
+        } else if (badge.greenRatio >= 0.015 || (center.darkRatio > 0.12 && badge.vividRatio > 0.10)) {
+          var hpVal = zjReadNumber(cvs, cx + cellW * 0.34, cy + cellH * 0.70, cellW * 0.56, cellH * 0.25, 1, false);
+          zjState.board[r2][c] = { kind: 'mob', hp: hpVal };
           mobCount++;
         }
       }
     }
 
-    // 2. 掃描中間 2x5 我方上陣區（Y: 62.5% ~ 77.2%）
-    var heroTopY = cvs.height * 0.625, heroCellH = (cvs.height * 0.147) / 2;
+    // 3. 掃描中間 2x5 我方上陣區（自動過濾空格子，不把空木板當成角色）
     var heroCount = 0;
     for (var hr = 0; hr < 2; hr++) {
       for (var c2 = 0; c2 < 5; c2++) {
         var cx2 = startX + c2 * cellW, cy2 = heroTopY + hr * heroCellH;
-        var body = scanCell(cx2 + cellW * 0.14, cy2 + heroCellH * 0.05, cellW * 0.72, heroCellH * 0.72);
-        if (body.darkRatio > 0.07) {
-          // 比較秦璃紫與追遠金衣比例：秦璃紫高於金衣且超過 3% 才是秦璃，否則為追遠
-          var hType = (body.qinPurpleRatio > 0.03 && body.qinPurpleRatio > body.liGoldRatio * 1.2) ? 'qin' : 'li';
-          // 擴大底部等級徽章裁切範圍（Y: 0.72 ~ 0.99），精準抓出 Lv4 與 Lv1
-          var lvVal = readNumberFromRegion(cvs, cx2 + cellW * 0.22, cy2 + heroCellH * 0.72, cellW * 0.56, heroCellH * 0.34, 1, true);
-
-          st.board[6 + hr][c2] = { type: hType, lv: Math.min(10, Math.max(1, lvVal)) };
+        var body = scanCell(cx2 + cellW * 0.16, cy2 + heroCellH * 0.06, cellW * 0.68, heroCellH * 0.68);
+        // 必須同時有深色頭髮輪廓(darkRatio > 0.09)且有明顯服飾色彩(vividRatio > 0.16)，徹底排除空木格
+        if (body.darkRatio > 0.09 && body.vividRatio > 0.16) {
+          var hType = (body.qinPurpleRatio > 0.035 && body.qinPurpleRatio > body.liGoldRatio * 1.1) ? 'qin' : 'li';
+          var lvVal = zjReadNumber(cvs, cx2 + cellW * 0.22, cy2 + heroCellH * 0.68, cellW * 0.56, heroCellH * 0.30, 1, true);
+          zjState.board[6 + hr][c2] = { type: hType, lv: Math.min(10, Math.max(1, lvVal)) };
           heroCount++;
         }
       }
     }
 
-    // 3. 掃描下方 3 格休息區（Y: 86.2% ~ 95.8%）
-    var benchStartX = cvs.width * 0.255, benchW = (cvs.width * 0.49) / 3;
-    var benchTopY = cvs.height * 0.862, benchH = cvs.height * 0.096;
+    // 4. 掃描下方 3 格休息區（依 benchBannerY 動態定位，100% 過濾灰色剪影與戰令鎖頭）
+    var benchStartX = cvs.width * 0.14;
+    var benchW = (cvs.width * 0.72) / 3;
+    var benchTopY = benchBannerY + cvs.height * 0.062;
+    var benchH = cvs.height * 0.115;
     var benchCount = 0;
     for (var b = 0; b < 3; b++) {
       var bx = benchStartX + b * benchW;
-      var card = scanCell(bx + benchW * 0.14, benchTopY + benchH * 0.08, benchW * 0.72, benchH * 0.86);
-      if (card.darkRatio > 0.08 && card.blueRatio < 0.008) {
-        var bType = (card.qinPurpleRatio > 0.03 && card.qinPurpleRatio > card.liGoldRatio * 1.2) ? 'qin' : 'li';
-        var bLv = readNumberFromRegion(cvs, bx + benchW * 0.22, benchTopY + benchH * 0.72, benchW * 0.56, benchH * 0.26, 1, true);
-        st.bench[b] = { type: bType, lv: Math.min(10, Math.max(1, bLv)) };
+      var card = scanCell(bx + benchW * 0.16, benchTopY + benchH * 0.10, benchW * 0.68, benchH * 0.80);
+      // 灰色剪影 vividRatio 極低(<0.12)，鎖頭格有藍色文字(blueRatio>=0.008)，兩者皆會被過濾
+      if (card.darkRatio > 0.10 && card.vividRatio > 0.18 && card.blueRatio < 0.008) {
+        var bType = (card.qinPurpleRatio > 0.035 && card.qinPurpleRatio > card.liGoldRatio * 1.1) ? 'qin' : 'li';
+        var bLv = zjReadNumber(cvs, bx + benchW * 0.22, benchTopY + benchH * 0.68, benchW * 0.56, benchH * 0.30, 1, true);
+        zjState.bench[b] = { type: bType, lv: Math.min(10, Math.max(1, bLv)) };
         benchCount++;
       }
     }
 
-    st.editMode = false;
-    render();
+    zjState.editMode = false;
+    zjRender();
     btnEl.disabled = false;
     btnEl.textContent = '📷 AI 匯入截圖';
-    alert('✅ 全自動盤面與數字辨識完成！\n• 邪祟：' + mobCount + ' 隻｜李追遠袋子/道具：' + itemCount + ' 個\n• 上陣夥伴：' + heroCount + ' 位｜休息區：' + benchCount + ' 位');
+    alert('✅ 自動對齊盤面與數字辨識完成！\n• 邪祟：' + mobCount + ' 隻｜道具：' + itemCount + ' 個\n• 上陣夥伴：' + heroCount + ' 位｜休息區：' + benchCount + ' 位');
   };
   img.src = URL.createObjectURL(file);
 }
 
 
-  function render() {
-    wrap.textContent = '';
-    var ai = getBestMove();
-    var bar = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:0.84rem;');
-    bar.appendChild(el('div', '', '🏆 功德：' + st.score + ' ｜ 第 ' + st.turn + ' 回合'));
-    var btns = el('div', 'display:flex;gap:5px;flex-wrap:wrap;');
+var zjWrapEl = null;
+function zjRender() {
+  if (!zjWrapEl) return;
+  zjWrapEl.textContent = '';
+  var ai = zjGetBestMove();
+  var bar = zjEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:0.84rem;');
+  bar.appendChild(zjEl('div', '', '🏆 功德：' + zjState.score + ' ｜ 第 ' + zjState.turn + ' 回合'));
+  var btns = zjEl('div', 'display:flex;gap:5px;flex-wrap:wrap;');
 
-    var bEdit = el('button', 'padding:3px 8px;border-radius:6px;border:1px solid #fbbf24;background:' + (st.editMode ? '#d97706' : '#1e293b') + ';color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', st.editMode ? '✅ 完成擺盤' : '🛠️ 擺盤編輯');
-    bEdit.onclick = function() { st.editMode = !st.editMode; st.sel = null; render(); };
+  var bEdit = zjEl('button', 'padding:3px 8px;border-radius:6px;border:1px solid #fbbf24;background:' + (zjState.editMode ? '#d97706' : '#1e293b') + ';color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', zjState.editMode ? '✅ 完成擺盤' : '🛠️ 擺盤編輯');
+  bEdit.onclick = function() { zjState.editMode = !zjState.editMode; zjState.sel = null; zjRender(); };
 
-    var bClear = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:0.78rem;cursor:pointer;', '🧹 清空');
-    bClear.onclick = function() {
-      for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-      st.bench = [null, null, null]; st.over = false; st.editMode = true; render();
-    };
-
-    var bF = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #f87171;background:' + (st.sel && st.sel.z === 'fire' ? '#dc2626' : '#1e293b') + ';color:#fca5a5;font-size:0.78rem;cursor:pointer;', '🔥火(' + st.fire + ')');
-    bF.onclick = function() { if (!st.editMode && st.fire > 0 && !st.over) { st.sel = { z: 'fire' }; render(); } };
-
-    var bZ = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #38bdf8;background:#1e293b;color:#7dd3fc;font-size:0.78rem;cursor:pointer;', '❄️冰(' + st.freeze + ')');
-    bZ.onclick = function() { if (!st.editMode && st.freeze > 0 && !st.over && !st.frozen) { st.freeze--; st.frozen = true; render(); } };
-
-    var bR = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #94a3b8;background:#1e293b;color:#e2e8f0;font-size:0.78rem;cursor:pointer;', '🔄 重開');
-    bR.onclick = initGame;
-
-    var picker = el('input', 'display:none;');
-    picker.type = 'file';
-    picker.accept = 'image/*';
-    var bImport = el('button', 'padding:3px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', '📷 AI 匯入截圖');
-    bImport.type = 'button';
-    bImport.onclick = function() { picker.click(); };
-    picker.onchange = function(e) {
-      importScreenshotFile(e.target.files && e.target.files[0], bImport);
-      picker.value = '';
-    };
-
-    btns.appendChild(bEdit); btns.appendChild(bClear); btns.appendChild(bF); btns.appendChild(bZ); btns.appendChild(bR); btns.appendChild(picker); btns.appendChild(bImport);
-    bar.appendChild(btns); wrap.appendChild(bar);
-
-    var tipBox = el('div', 'padding:8px 10px;border-radius:8px;background:' + (st.editMode ? 'rgba(245,158,11,0.18)' : 'rgba(168,85,247,0.16)') + ';border:1px solid ' + (st.editMode ? '#fbbf24' : '#a855f7') + ';color:#e9d5ff;font-size:0.82rem;margin-bottom:10px;line-height:1.5;');
-    if (st.editMode) {
-      tipBox.appendChild(el('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 6x5 格子輸入怪物血量(HP)／切換「召追遠」「召秦璃」；點擊下方上陣區或休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
-    } else {
-      tipBox.appendChild(el('div', 'font-weight:bold;', '🧠 AI 最高分建議：' + ai.tip));
-    }
-    wrap.appendChild(tipBox);
-
-    var grid = el('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:340px;margin:0 auto 10px auto;');
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 5; c++) {
-        (function(rr, cc) {
-          var cell = st.board[rr][cc], isHero = (rr >= 6);
-          var isBest = !st.editMode && ai.cells.indexOf(rr + '-' + cc) !== -1;
-          var isSel = st.sel && st.sel.z === 'board' && st.sel.r === rr && st.sel.c === cc;
-          var gapTop = (rr === 6) ? 'margin-top:8px;' : '';
-          var box = el('div', gapTop + 'height:44px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
-          if (cell) {
-            if (cell.kind === 'mob') {
-              box.appendChild(el('div', 'font-size:0.95rem;', '👻'));
-              box.appendChild(el('div', 'font-size:0.68rem;color:#f87171;font-weight:bold;', 'HP:' + cell.hp));
-            } else if (cell.kind === 'item') {
-              box.appendChild(el('div', 'font-size:0.95rem;', cell.type === 'scroll' ? '📕' : '🧪'));
-              box.appendChild(el('div', 'font-size:0.65rem;color:#fbbf24;font-weight:bold;', cell.type === 'scroll' ? '召追遠' : '召秦璃'));
-            } else {
-              box.appendChild(el('div', 'font-size:0.95rem;', cell.type === 'li' ? '🧿' : '⚡'));
-              box.appendChild(el('div', 'font-size:0.68rem;color:#fde047;font-weight:bold;', (cell.type === 'li' ? '追遠' : '秦璃') + 'Lv' + cell.lv));
-            }
-          } else if (isHero) {
-            box.appendChild(el('span', 'color:#b45309;font-size:0.66rem;', rr === 6 ? '前排' : '後排'));
-          }
-          box.onclick = function() { clickCell('board', rr, cc); };
-          grid.appendChild(box);
-        })(r, c);
-      }
-    }
-    wrap.appendChild(grid);
-
-    wrap.appendChild(el('div', 'text-align:center;font-size:0.78rem;color:#fde68a;margin-bottom:5px;', '🪑 休息區（3格）'));
-    var bGrid = el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:220px;margin:0 auto;');
-    for (var b = 0; b < 3; b++) {
-      (function(bb) {
-        var bh = st.bench[bb], isBestB = !st.editMode && ai.cells.indexOf('b-' + bb) !== -1;
-        var isSelB = st.sel && st.sel.z === 'bench' && st.sel.i === bb;
-        var box = el('div', 'height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:#451a03;border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSelB ? '2px solid #fbbf24' : (isBestB ? '2px dashed #34d399' : '1px solid #d97706'))));
-        if (bh) {
-          box.appendChild(el('div', 'font-size:0.95rem;', bh.type === 'li' ? '🧿' : '⚡'));
-          box.appendChild(el('div', 'font-size:0.68rem;color:#e2e8f0;font-weight:bold;', (bh.type === 'li' ? '追遠' : '秦璃') + 'Lv' + bh.lv));
-        }
-        box.onclick = function() { clickCell('bench', bb, 0); };
-        bGrid.appendChild(box);
-      })(b);
-    }
-    wrap.appendChild(bGrid);
-  }
-
-  toggleBtn.onclick = function() {
-    var open = (wrap.style.display === 'none');
-    wrap.style.display = open ? 'block' : 'none';
-    toggleBtn.textContent = open ? '收合模擬器 ▲' : '展開模擬器 ▼';
-    if (open && st.board.length === 0) initGame();
+  var bClear = zjEl('button', 'padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:0.78rem;cursor:pointer;', '🧹 清空');
+  bClear.onclick = function() {
+    for (var r = 0; r < 8; r++) zjState.board[r] = [null, null, null, null, null];
+    zjState.bench = [null, null, null]; zjState.over = false; zjState.editMode = true; zjRender();
   };
 
-  host.insertBefore(sec, dmSec);
-})();
-</script>
+  var bF = zjEl('button', 'padding:3px 7px;border-radius:6px;border:1px solid #f87171;background:' + (zjState.sel && zjState.sel.z === 'fire' ? '#dc2626' : '#1e293b') + ';color:#fca5a5;font-size:0.78rem;cursor:pointer;', '🔥火(' + zjState.fire + ')');
+  bF.onclick = function() { if (!zjState.editMode && zjState.fire > 0 && !zjState.over) { zjState.sel = { z: 'fire' }; zjRender(); } };
 
+  var bZ = zjEl('button', 'padding:3px 7px;border-radius:6px;border:1px solid #38bdf8;background:#1e293b;color:#7dd3fc;font-size:0.78rem;cursor:pointer;', '❄️冰(' + zjState.freeze + ')');
+  bZ.onclick = function() { if (!zjState.editMode && zjState.freeze > 0 && !zjState.over && !zjState.frozen) { zjState.freeze--; zjState.frozen = true; zjRender(); } };
 
-<script>
-(function rescueAndUpgrade() {
-  // 0. 瞬間鎖死隱藏稱呼彈窗（若已填過暱稱，連 0.01 秒都不閃現）
-  function getPermCrewName() {
-    var n = '';
-    try { n = localStorage.getItem('crew_memo_name') || localStorage.getItem('merry_user_name') || ''; } catch (e) {}
-    if (!n) {
-      var m = document.cookie.match(/(?:^|;\s*)crew_memo_perm=([^;]+)/);
-      if (m) n = decodeURIComponent(m[1]);
-    }
-    return (n || '').trim();
+  var bR = zjEl('button', 'padding:3px 7px;border-radius:6px;border:1px solid #94a3b8;background:#1e293b;color:#e2e8f0;font-size:0.78rem;cursor:pointer;', '🔄 重開');
+  bR.onclick = zjInitGame;
+
+  var picker = zjEl('input', 'display:none;');
+  picker.type = 'file';
+  picker.accept = 'image/*';
+  var bImport = zjEl('button', 'padding:3px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', '📷 AI 匯入截圖');
+  bImport.type = 'button';
+  bImport.onclick = function() { picker.click(); };
+  picker.onchange = function(e) {
+    zjImportFile(e.target.files && e.target.files[0], bImport);
+    picker.value = '';
+  };
+
+  btns.appendChild(bEdit); btns.appendChild(bClear); btns.appendChild(bF); btns.appendChild(bZ); btns.appendChild(bR); btns.appendChild(picker); btns.appendChild(bImport);
+  bar.appendChild(btns); zjWrapEl.appendChild(bar);
+
+  var tipBox = zjEl('div', 'padding:8px 10px;border-radius:8px;background:' + (zjState.editMode ? 'rgba(245,158,11,0.18)' : 'rgba(168,85,247,0.16)') + ';border:1px solid ' + (zjState.editMode ? '#fbbf24' : '#a855f7') + ';color:#e9d5ff;font-size:0.82rem;margin-bottom:10px;line-height:1.5;');
+  if (zjState.editMode) {
+    tipBox.appendChild(zjEl('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 6x5 格子輸入怪物血量(HP)／切換「血瓷瓶（出秦璃）」「追遠密卷（出追遠）」；點擊下方上陣區或休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
+  } else {
+    tipBox.appendChild(zjEl('div', 'font-weight:bold;', '🧠 AI 最高分建議：' + ai.tip));
   }
+  zjWrapEl.appendChild(tipBox);
 
-  function savePermCrewName(val) {
-    try {
-      localStorage.setItem('crew_memo_name', val);
-      localStorage.setItem('merry_user_name', val);
-    } catch (e) {}
-    document.cookie = 'crew_memo_perm=' + encodeURIComponent(val) + '; max-age=315360000; path=/';
-  }
-
-  if (getPermCrewName() && !document.getElementById('hideModalStyle')) {
-    var stHide = document.createElement('style');
-    stHide.id = 'hideModalStyle';
-    stHide.textContent = '#checkinModalOverlay{display:none !important;}';
-    document.head.appendChild(stHide);
-  }
-
-  function enforceNoRePopup() {
-    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    var node;
-    while (node = walk.nextNode()) {
-      if (node.nodeValue && (node.nodeValue.trim() === '[-]' || node.nodeValue.trim() === '(')) {
-        node.nodeValue = '';
-      }
-    }
-
-    var overlay = document.getElementById('checkinModalOverlay');
-    if (!overlay) {
-      document.querySelectorAll('div, section').forEach(function(el) {
-        if (!overlay && el.textContent && el.textContent.indexOf('設定個人工具稱呼') !== -1) {
-          var st = window.getComputedStyle(el);
-          if (st.position === 'fixed' || Number(st.zIndex) > 50) overlay = el;
-        }
-      });
-    }
-    if (!overlay) return;
-
-    var saved = getPermCrewName();
-    if (saved) {
-      savePermCrewName(saved);
-      overlay.style.display = 'none';
-      if (typeof syncAllNickInputs === 'function') {
-        try { syncAllNickInputs(saved); } catch (e) {}
-      }
-    } else {
-      overlay.style.display = 'flex';
-      var btn = overlay.querySelector('button');
-      var inp = document.getElementById('myCrewNameInput') || overlay.querySelector('input');
-      if (btn && !btn.dataset.permBound) {
-        btn.dataset.permBound = '1';
-        btn.addEventListener('click', function() {
-          if (inp && inp.value.trim()) {
-            savePermCrewName(inp.value.trim());
-            var s = document.createElement('style');
-            s.id = 'hideModalStyle';
-            s.textContent = '#checkinModalOverlay{display:none !important;}';
-            document.head.appendChild(s);
+  var grid = zjEl('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:340px;margin:0 auto 10px auto;');
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 5; c++) {
+      (function(rr, cc) {
+        var cell = zjState.board[rr][cc], isHero = (rr >= 6);
+        var isBest = !zjState.editMode && ai.cells.indexOf(rr + '-' + cc) !== -1;
+        var isSel = zjState.sel && zjState.sel.z === 'board' && zjState.sel.r === rr && zjState.sel.c === cc;
+        var gapTop = (rr === 6) ? 'margin-top:8px;' : '';
+        var box = zjEl('div', gapTop + 'height:44px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (zjState.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
+        if (cell) {
+          if (cell.kind === 'mob') {
+            box.appendChild(zjEl('div', 'font-size:0.95rem;', '👻'));
+            box.appendChild(zjEl('div', 'font-size:0.68rem;color:#f87171;font-weight:bold;', 'HP:' + cell.hp));
+          } else if (cell.kind === 'item') {
+            box.appendChild(zjEl('div', 'font-size:0.95rem;', cell.type === 'bottle' ? '🧪' : '📕'));
+            box.appendChild(zjEl('div', 'font-size:0.65rem;color:#fbbf24;font-weight:bold;', cell.type === 'bottle' ? '血瓷瓶' : '追遠密卷'));
+          } else {
+            box.appendChild(zjEl('div', 'font-size:0.95rem;', cell.type === 'li' ? '🧿' : '⚡'));
+            box.appendChild(zjEl('div', 'font-size:0.68rem;color:#fde047;font-weight:bold;', (cell.type === 'li' ? '追遠' : '秦璃') + 'Lv' + cell.lv));
           }
-        });
-      }
+        } else if (isHero) {
+          box.appendChild(zjEl('span', 'color:#b45309;font-size:0.66rem;', rr === 6 ? '前排' : '後排'));
+        }
+        box.onclick = function() { zjClickCell('board', rr, cc); };
+        grid.appendChild(box);
+      })(r, c);
     }
   }
-  enforceNoRePopup();
-  setInterval(enforceNoRePopup, 300);
+  zjWrapEl.appendChild(grid);
 
-  // 1. 接管全部台灣時間倒數計時器
-  function pad(v) { return v < 10 ? '0' + v : '' + v; }
-  function fmtHMS(ms) {
-    if (ms < 0) ms = 0;
-    var s = Math.floor(ms / 1000);
-    return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+  zjWrapEl.appendChild(zjEl('div', 'text-align:center;font-size:0.78rem;color:#fde68a;margin-bottom:5px;', '🪑 休息區（3格）'));
+  var bGrid = zjEl('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:220px;margin:0 auto;');
+  for (var b = 0; b < 3; b++) {
+    (function(bb) {
+      var bh = zjState.bench[bb], isBestB = !zjState.editMode && ai.cells.indexOf('b-' + bb) !== -1;
+      var isSelB = zjState.sel && zjState.sel.z === 'bench' && zjState.sel.i === bb;
+      var box = zjEl('div', 'height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:#451a03;border:' + (zjState.editMode ? '1.5px dashed #fbbf24' : (isSelB ? '2px solid #fbbf24' : (isBestB ? '2px dashed #34d399' : '1px solid #d97706'))));
+      if (bh) {
+        box.appendChild(zjEl('div', 'font-size:0.95rem;', bh.type === 'li' ? '🧿' : '⚡'));
+        box.appendChild(zjEl('div', 'font-size:0.68rem;color:#e2e8f0;font-weight:bold;', (bh.type === 'li' ? '追遠' : '秦璃') + 'Lv' + bh.lv));
+      }
+      box.onclick = function() { zjClickCell('bench', bb, 0); };
+      bGrid.appendChild(box);
+    })(b);
   }
-  function fmtDHMS(ms) {
-    if (ms < 0) ms = 0;
-    var s = Math.floor(ms / 1000);
-    var d = Math.floor(s / 86400);
-    return d + '天 ' + pad(Math.floor((s % 86400) / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-  }
+  zjWrapEl.appendChild(bGrid);
+}
 
-  function tickAll() {
-    var now = new Date();
-    var utc = now.getTime() + now.getTimezoneOffset() * 60000;
-    var tw = new Date(utc + 8 * 3600000);
-
-    var t00 = new Date(tw); t00.setHours(24, 0, 0, 0);
-    var diff00 = t00 - tw;
-
-    var t23 = new Date(tw); t23.setHours(23, 0, 0, 0);
-    if (tw >= t23) t23.setDate(t23.getDate() + 1);
-    var diff23 = t23 - tw;
-
-    var t19 = new Date(tw); t19.setHours(19, 0, 0, 0);
-    if (tw >= t19) t19.setDate(t19.getDate() + 1);
-    var diff19 = t19 - tw;
-
-    var epochMine = Date.UTC(2026, 11, 15, 15, 0, 0);
-    var cycle = 72 * 3600 * 1000;
-    var diffMine = cycle - (((now.getTime() - epochMine) % cycle + cycle) % cycle);
-
-    var endSeason = Date.UTC(2026, 11, 23, 15, 0, 0);
-    var diffSeason = Math.max(0, endSeason - now.getTime());
-
-    document.querySelectorAll('section, div').forEach(function(box) {
-      if (box.children.length > 8) return;
-      var txt = box.textContent || '';
-      if (txt.indexOf('距離今日打卡重置還剩') !== -1) {
-        box.querySelectorAll('strong, span, div, b').forEach(function(el) {
-          if (/^--:--:--$|^\d{2}:\d{2}:\d{2}$/.test(el.textContent.trim())) el.textContent = fmtHMS(diff00);
-        });
-      }
-      if (txt.indexOf('遊戲換日倒數') !== -1) {
-        box.querySelectorAll('div, span, strong, b').forEach(function(el) {
-          if (/^--:--:--$|^\d{2}:\d{2}:\d{2}$/.test(el.textContent.trim())) el.textContent = fmtHMS(diff23);
-        });
-      }
-      if (txt.indexOf('礦區重置倒數') !== -1) {
-        box.querySelectorAll('div, span, strong, b').forEach(function(el) {
-          if (/^--天 --:--:--$|^\d+天 \d{2}:\d{2}:\d{2}$/.test(el.textContent.trim())) el.textContent = fmtDHMS(diffMine);
-        });
-      }
-      if (txt.indexOf('每日城戰開打倒數') !== -1) {
-        box.querySelectorAll('div, span, strong, b').forEach(function(el) {
-          if (/^--:--:--$|^\d{2}:\d{2}:\d{2}$/.test(el.textContent.trim())) el.textContent = fmtHMS(diff19);
-        });
-      }
-      if (txt.indexOf('賽季中期結算倒數') !== -1) {
-        box.querySelectorAll('div, span, strong, b').forEach(function(el) {
-          if (/^--天 --:--:--$|^\d+天 \d{2}:\d{2}:\d{2}$/.test(el.textContent.trim())) el.textContent = fmtDHMS(diffSeason);
-        });
-      }
-    });
-  }
-  tickAll();
-  setInterval(tickAll, 1000);
-  // 2. 掛載「👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析」
+(function mountZouJiang() {
   if (document.getElementById('zouJiangSimSec')) return;
-  var anchor = null;
-  document.querySelectorAll('section, div').forEach(function(s) {
-    if (!anchor && s.textContent && s.textContent.indexOf('每日官網打卡簽到提醒') !== -1 && s.tagName === 'SECTION') anchor = s;
-  });
-  if (!anchor) {
-    document.querySelectorAll('h2').forEach(function(h) {
-      if (!anchor && h.textContent && h.textContent.indexOf('每日官網打卡') !== -1) anchor = h.closest('section') || h.parentElement;
-    });
-  }
-  var host = anchor ? anchor.parentElement : document.body;
-
-  function el(tag, css, txt) {
-    var n = document.createElement(tag);
-    if (css) n.style.cssText = css;
-    if (txt !== undefined) n.textContent = txt;
-    return n;
-  }
-
-  var sec = el('section', 'border:1.5px solid #a855f7;background:#0f172a;border-radius:14px;padding:14px;margin:12px auto;max-width:860px;color:#f8fafc;');
+  var sec = zjEl('section', 'border:1.5px solid #a855f7;background:#0f172a;border-radius:14px;padding:14px;margin:12px auto;max-width:860px;color:#f8fafc;');
   sec.id = 'zouJiangSimSec';
-  var head = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;');
-  head.appendChild(el('h2', 'margin:0;font-size:1.02rem;color:#c084fc;', '👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析'));
-  var toggleBtn = el('button', 'padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:#1e293b;color:#c084fc;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;', '展開模擬器 ▼');
+  var head = zjEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;');
+  head.appendChild(zjEl('h2', 'margin:0;font-size:1.02rem;color:#c084fc;', '👻 走江踏浪模擬 ＆ 殘局 AI 最高分分析'));
+  var toggleBtn = zjEl('button', 'padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:#1e293b;color:#c084fc;font-size:0.82rem;font-weight:bold;cursor:pointer;flex-shrink:0;', '展開模擬器 ▼');
   toggleBtn.type = 'button';
   head.appendChild(toggleBtn);
   sec.appendChild(head);
 
-  var wrap = el('div', 'display:none;margin-top:12px;padding-top:10px;border-top:1px solid #334155;');
-  sec.appendChild(wrap);
-
-  var st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
-
-  function initGame() {
-    st = { turn: 1, score: 0, fire: 1, freeze: 1, frozen: false, over: false, editMode: false, board: [], bench: [], sel: null };
-    for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-    st.bench = [{ type: 'li', lv: 1 }, null, null];
-    st.board[0][4] = { kind: 'mob', hp: 1 };
-    render();
-  }
-
-  function spawnWave() {
-    var hpBase = Math.max(1, Math.floor(st.turn * 1.4));
-    var cols = [0, 1, 2, 3, 4].sort(function() { return Math.random() - 0.5; });
-    var cnt = (st.turn % 3 === 0 ? 4 : 3);
-    for (var i = 0; i < cnt; i++) {
-      var c = cols[i];
-      if (st.board[0][c]) continue;
-      var rnd = Math.random();
-      if (rnd < 0.25) st.board[0][c] = { kind: 'item', type: 'summon' };
-      else st.board[0][c] = { kind: 'mob', hp: hpBase + Math.floor(Math.random() * 2) };
-    }
-  }
-
-  function addBenchRandom() {
-    var type = Math.random() < 0.5 ? 'li' : 'qin';
-    for (var i = 0; i < 3; i++) {
-      if (!st.bench[i]) { st.bench[i] = { type: type, lv: 1 }; return; }
-    }
-  }
-
-  function nextTurn() {
-    for (var r = 6; r <= 7; r++) {
-      for (var c = 0; c < 5; c++) {
-        var h = st.board[r][c];
-        if (!h) continue;
-        var dmg = h.lv * (h.type === 'qin' ? 2 : 1);
-        for (var mr = 5; mr >= 0; mr--) {
-          var cell = st.board[mr][c];
-          if (cell && cell.kind === 'mob') {
-            cell.hp -= dmg;
-            if (cell.hp <= 0) { st.board[mr][c] = null; st.score += 15; }
-            break;
-          }
-        }
-      }
-    }
-    if (!st.frozen) {
-      for (var c2 = 0; c2 < 5; c2++) {
-        if (st.board[5][c2] && st.board[5][c2].kind === 'mob') { st.over = true; render(); return; }
-      }
-      for (var r2 = 5; r2 >= 1; r2--) {
-        for (var c3 = 0; c3 < 5; c3++) {
-          var upper = st.board[r2 - 1][c3];
-          if (upper && upper.kind === 'item' && r2 === 5) {
-            addBenchRandom();
-            st.board[r2 - 1][c3] = null;
-          } else {
-            st.board[r2][c3] = upper;
-            st.board[r2 - 1][c3] = null;
-          }
-        }
-      }
-      st.turn++;
-      spawnWave();
-    } else {
-      st.frozen = false;
-      st.turn++;
-    }
-    render();
-  }
-
-  function getBestMove() {
-    if (st.over) return { tip: '遊戲已結束，請按「🔄 重開」或「🛠️ 擺盤編輯」重新分析。', cells: [] };
-    for (var r = 6; r <= 7; r++) {
-      for (var c = 0; c < 5; c++) {
-        var a = st.board[r][c];
-        if (!a || a.lv >= 10) continue;
-        for (var r2 = 6; r2 <= 7; r2++) {
-          for (var c2 = 0; c2 < 5; c2++) {
-            if (r === r2 && c === c2) continue;
-            var b = st.board[r2][c2];
-            if (b && b.type === a.type && b.lv === a.lv) {
-              var name = a.type === 'li' ? '追遠' : '秦璃';
-              return { tip: '優先合成【' + name + ' Lv' + a.lv + '】升為 Lv' + (a.lv + 1) + '，大幅提高單列輸出！', cells: [r + '-' + c, r2 + '-' + c2] };
-            }
-          }
-        }
-      }
-    }
-    var dangerCol = -1, maxRow = -1;
-    for (var col = 0; col < 5; col++) {
-      for (var row = 5; row >= 0; row--) {
-        if (st.board[row][col] && st.board[row][col].kind === 'mob' && row > maxRow) { maxRow = row; dangerCol = col; }
-      }
-    }
-    if (dangerCol !== -1) {
-      for (var bi = 0; bi < 3; bi++) {
-        if (st.bench[bi]) {
-          var targetR = !st.board[6][dangerCol] ? 6 : (!st.board[7][dangerCol] ? 7 : -1);
-          if (targetR !== -1) return { tip: '第 ' + (dangerCol + 1) + ' 列邪祟逼近！建議將休息區夥伴派至該列攔截。', cells: ['b-' + bi, targetR + '-' + dangerCol] };
-        }
-      }
-      if (maxRow === 5) return { tip: '⚠️ 第 ' + (dangerCol + 1) + ' 列邪祟已達底線！請立刻調整火力到該列或使用「🔥火」清列！', cells: ['5-' + dangerCol] };
-      return { tip: '建議將高輸出夥伴調動至第 ' + (dangerCol + 1) + ' 列集中清理前排邪祟。', cells: [maxRow + '-' + dangerCol] };
-    }
-    return { tip: '目前盤面安全，可自由調整陣型或準備合成高星夥伴。', cells: [] };
-  }
-
-  function handleEditClick(z, a, b) {
-    st.over = false;
-    if (z === 'board' && a < 6) {
-      var cur = st.board[a][b];
-      if (!cur) {
-        var hpStr = prompt('👻 請輸入此格邪祟血量 (HP)：', '1');
-        if (hpStr === null) return;
-        var hpNum = parseInt(hpStr, 10);
-        if (hpNum > 0) st.board[a][b] = { kind: 'mob', hp: hpNum };
-      } else if (cur.kind === 'mob') st.board[a][b] = { kind: 'item', type: 'summon' };
-      else st.board[a][b] = null;
-    } else {
-      var hCur = (z === 'board') ? st.board[a][b] : st.bench[a];
-      if (!hCur) {
-        var lv1 = parseInt(prompt('🧿 設定為【李追遠】，請輸入等級 (1~10)：', '1') || '1', 10);
-        var obj1 = { type: 'li', lv: Math.min(10, Math.max(1, lv1 || 1)) };
-        if (z === 'board') st.board[a][b] = obj1; else st.bench[a] = obj1;
-      } else if (hCur.type === 'li') {
-        var lv2 = parseInt(prompt('⚡ 切換為【秦璃】，請輸入等級 (1~10)：', String(hCur.lv)) || '1', 10);
-        var obj2 = { type: 'qin', lv: Math.min(10, Math.max(1, lv2 || 1)) };
-        if (z === 'board') st.board[a][b] = obj2; else st.bench[a] = obj2;
-      } else {
-        if (z === 'board') st.board[a][b] = null; else st.bench[a] = null;
-      }
-    }
-    render();
-  }
-
-  function clickCell(z, a, b) {
-    if (st.editMode) { handleEditClick(z, a, b); return; }
-    if (st.over) return;
-    if (st.sel && st.sel.z === 'fire') {
-      for (var r = 0; r < 6; r++) { if (st.board[r][b] && st.board[r][b].kind === 'mob') st.score += 10; st.board[r][b] = null; }
-      st.fire--; st.sel = null; render(); return;
-    }
-    if (!st.sel) {
-      if (z === 'bench' && st.bench[a]) st.sel = { z: 'bench', i: a };
-      else if (z === 'board' && a >= 6 && st.board[a][b]) st.sel = { z: 'board', r: a, c: b };
-      render(); return;
-    }
-    var ok = false;
-    if (st.sel.z === 'bench' && z === 'board' && a >= 6 && !st.board[a][b]) {
-      st.board[a][b] = st.bench[st.sel.i]; st.bench[st.sel.i] = null; ok = true;
-    } else if (st.sel.z === 'board' && z === 'board' && a >= 6 && (st.sel.r !== a || st.sel.c !== b)) {
-      var s = st.board[st.sel.r][st.sel.c], d = st.board[a][b];
-      if (!d) { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = null; ok = true; }
-      else if (s.type === d.type && s.lv === d.lv && d.lv < 10) { d.lv++; st.board[st.sel.r][st.sel.c] = null; st.score += d.lv * 20; ok = true; }
-      else { st.board[a][b] = s; st.board[st.sel.r][st.sel.c] = d; ok = true; }
-    }
-    st.sel = null;
-    if (ok) nextTurn(); else render();
-  }
-
-  function readNumberFromRegion(srcCanvas, x, y, w, h, fallbackVal, isSmallLv) {
-    try {
-      var sw = Math.max(16, Math.round(w));
-      var sh = Math.max(16, Math.round(h));
-      var sub = document.createElement('canvas');
-      sub.width = sw;
-      sub.height = sh;
-      var sctx = sub.getContext('2d');
-      sctx.drawImage(srcCanvas, x, y, w, h, 0, 0, sw, sh);
-      var d = sctx.getImageData(0, 0, sw, sh).data;
-
-      var sumBright = 0, pxTotal = sw * sh;
-      for (var k0 = 0; k0 < d.length; k0 += 4) {
-        sumBright += (d[k0] + d[k0 + 1] + d[k0 + 2]) / 3;
-      }
-      var avgBright = sumBright / pxTotal;
-      var adaptiveMin = Math.max(142, avgBright + 42);
-
-      var mask = new Uint8Array(pxTotal);
-      for (var py = 0; py < sh; py++) {
-        for (var px = 0; px < sw; px++) {
-          var idx = (py * sw + px) * 4;
-          var r = d[idx], g = d[idx + 1], b = d[idx + 2];
-          var bright = (r + g + b) / 3;
-          var isWhite = (r > 188 && g > 188 && b > 188 && Math.abs(r - b) < 40);
-          var isLvDigit = isSmallLv && (bright > adaptiveMin && Math.max(r, g, b) > 155);
-          if (isWhite || isLvDigit) mask[py * sw + px] = 1;
-        }
-      }
-
-      var minCount = isSmallLv ? 4 : 9;
-      var minHeightRatio = isSmallLv ? 0.22 : 0.42;
-      var visited = new Uint8Array(pxTotal);
-      var blobs = [];
-      for (var y0 = 0; y0 < sh; y0++) {
-        for (var x0 = 0; x0 < sw; x0++) {
-          var p = y0 * sw + x0;
-          if (!mask[p] || visited[p]) continue;
-          var q = [p];
-          visited[p] = 1;
-          var minX = x0, maxX = x0, minY = y0, maxY = y0, count = 0;
-          while (q.length > 0) {
-            var cur = q.pop();
-            count++;
-            var cx = cur % sw, cy = Math.floor(cur / sw);
-            if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
-            if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-            for (var dy = -1; dy <= 1; dy++) {
-      blobs.sort(function(a, b) { return a.minX - b.minX; });
-      if (blobs.length >= 2 && blobs[0].minX <= 1 && (blobs[1].minX - blobs[0].maxX) >= 3) {
-        blobs.shift();
-      }
-
-      function recognizeDigit(b) {
-        var ratio = b.w / b.h;
-        var gw = b.w + 2, gh = b.h + 2;
-        var grid = new Uint8Array(gw * gh);
-        for (var yy = b.minY; yy <= b.maxY; yy++) {
-          for (var xx = b.minX; xx <= b.maxX; xx++) {
-            if (mask[yy * sw + xx]) grid[(yy - b.minY + 1) * gw + (xx - b.minX + 1)] = 1;
-          }
-        }
-        var vis = new Uint8Array(gw * gh);
-        var holes = 0;
-        for (var hy = 0; hy < gh; hy++) {
-          for (var hx = 0; hx < gw; hx++) {
-            var hp = hy * gw + hx;
-            if (grid[hp] === 1 || vis[hp]) continue;
-            var hq = [hp];
-            vis[hp] = 1;
-            var touchesBorder = false, area = 0;
-            while (hq.length > 0) {
-              var hc = hq.pop();
-              area++;
-              var hcx = hc % gw, hcy = Math.floor(hc / gw);
-              if (hcx === 0 || hcx === gw - 1 || hcy === 0 || hcy === gh - 1) touchesBorder = true;
-              var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-              for (var k = 0; k < 4; k++) {
-                var nhx = hcx + dirs[k][0], nhy = hcy + dirs[k][1];
-                if (nhx >= 0 && nhx < gw && nhy >= 0 && nhy < gh) {
-                  var nhp = nhy * gw + nhx;
-                  if (grid[nhp] === 0 && !vis[nhp]) { vis[nhp] = 1; hq.push(nhp); }
-                }
-              }
-            }
-            if (!touchesBorder && area >= 2) holes++;
-          }
-        }
-
-        var topPx = 0, botPx = 0, leftPx = 0, rightPx = 0, botLeftPx = 0, botRightPx = 0;
-        var midY = (b.minY + b.maxY) / 2, midX = (b.minX + b.maxX) / 2;
-        for (var y2 = b.minY; y2 <= b.maxY; y2++) {
-          for (var x2 = b.minX; x2 <= b.maxX; x2++) {
-            if (!mask[y2 * sw + x2]) continue;
-            if (y2 <= midY) topPx++; else botPx++;
-            if (x2 <= midX) leftPx++; else rightPx++;
-            if (y2 > midY && x2 <= midX) botLeftPx++;
-            if (y2 > midY && x2 > midX) botRightPx++;
-          }
-        }
-
-        if (botLeftPx <= botRightPx * 0.42 && holes >= 1) return '4';
-        if (holes >= 2) return '8';
-        if (holes === 1) {
-          if (Math.abs(topPx - botPx) < b.count * 0.14 && Math.abs(leftPx - rightPx) < b.count * 0.14) return '0';
-          if (botPx > topPx * 1.15) return '6';
-          return '9';
-        }
-        if (topPx > botPx * 1.42) return '7';
-        if (ratio < 0.54) return '1';
-        if (botPx >= topPx * 1.05 && botLeftPx > 0) return '2';
-        if (leftPx > rightPx * 1.12 && topPx > botPx) return '5';
-        return '3';
-      }
-
-      var str = '';
-      for (var bi = 0; bi < blobs.length; bi++) str += recognizeDigit(blobs[bi]);
-      var val = parseInt(str, 10);
-      return (val > 0 && val < 9999) ? val : fallbackVal;
-    } catch (e) {
-      return fallbackVal;
-    }
-  }
-
-  function importScreenshotFile(file, btnEl) {
-    if (!file) return;
-    btnEl.disabled = true;
-    btnEl.textContent = '⏳ AI 辨識盤面與數字中...';
-    var img = new Image();
-    img.onload = function() {
-      var cvs = document.createElement('canvas');
-      cvs.width = img.width;
-      cvs.height = img.height;
-      var ctx = cvs.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-
-      for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-      st.bench = [null, null, null];
-      st.over = false;
-      st.sel = null;
-
-      function scanCell(x, y, w, h) {
-        var d = ctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data;
-        var total = 0, vivid = 0, darkHair = 0, pureRed = 0, qinPurple = 0, liGold = 0, greenBadge = 0, blueText = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          total++;
-          var r = d[i], g = d[i + 1], b = d[i + 2];
-          var max = Math.max(r, g, b), min = Math.min(r, g, b);
-          if (max - min > 50) vivid++;
-          if (r < 85 && g < 85 && b < 95) darkHair++;
-          if (r > 160 && g < 85 && b < 85) pureRed++;
-          if (b > 95 && b > g + 22 && r > 70) qinPurple++;
-          if (r > 205 && g > 155 && b < 85) liGold++;
-          if (g > 150 && r < 130 && b > 95 && (g - r) > 35) greenBadge++;
-          if (b > 155 && r < 130 && g > 100) blueText++;
-        }
-        return {
-          vividRatio: vivid / total,
-          darkRatio: darkHair / total,
-          redRatio: pureRed / total,
-          qinPurpleRatio: qinPurple / total,
-          liGoldRatio: liGold / total,
-          greenRatio: greenBadge / total,
-          blueRatio: blueText / total
-        };
-      }
-
-      var startX = cvs.width * 0.118, cellW = (cvs.width * 0.764) / 5;
-      var topY = cvs.height * 0.178, cellH = (cvs.height * 0.408) / 6;
-      var mobCount = 0, itemCount = 0;
-
-      for (var r2 = 0; r2 < 6; r2++) {
-        for (var c = 0; c < 5; c++) {
-          var cx = startX + c * cellW, cy = topY + r2 * cellH;
-          var center = scanCell(cx + cellW * 0.20, cy + cellH * 0.10, cellW * 0.60, cellH * 0.60);
-          var badge = scanCell(cx + cellW * 0.14, cy + cellH * 0.68, cellW * 0.72, cellH * 0.26);
-
-          if (badge.greenRatio < 0.02 && (center.redRatio > 0.03 || center.qinPurpleRatio > 0.08) && center.vividRatio > 0.16) {
-            st.board[r2][c] = { kind: 'item', type: 'summon' };
-            itemCount++;
-          } else if (badge.greenRatio >= 0.02 || (center.darkRatio > 0.12 && badge.vividRatio > 0.10)) {
-            var hpVal = readNumberFromRegion(cvs, cx + cellW * 0.42, cy + cellH * 0.71, cellW * 0.46, cellH * 0.23, 1, false);
-            st.board[r2][c] = { kind: 'mob', hp: hpVal };
-            mobCount++;
-          }
-        }
-      }
-
-      var heroTopY = cvs.height * 0.625, heroCellH = (cvs.height * 0.147) / 2;
-      var heroCount = 0;
-      for (var hr = 0; hr < 2; hr++) {
-        for (var c2 = 0; c2 < 5; c2++) {
-          var cx2 = startX + c2 * cellW, cy2 = heroTopY + hr * heroCellH;
-          var body = scanCell(cx2 + cellW * 0.14, cy2 + heroCellH * 0.05, cellW * 0.72, heroCellH * 0.72);
-          if (body.darkRatio > 0.07) {
-            var hType = (body.qinPurpleRatio > 0.03 && body.qinPurpleRatio > body.liGoldRatio * 1.2) ? 'qin' : 'li';
-            var lvOffsetY = (hr === 1) ? 0.68 : 0.64;
-            var lvVal = readNumberFromRegion(cvs, cx2 + cellW * 0.18, cy2 + heroCellH * lvOffsetY, cellW * 0.64, heroCellH * 0.40, 1, true);
-            st.board[6 + hr][c2] = { type: hType, lv: Math.min(10, Math.max(1, lvVal)) };
-            heroCount++;
-          }
-        }
-      }
-
-      var benchStartX = cvs.width * 0.255, benchW = (cvs.width * 0.49) / 3;
-      var benchTopY = cvs.height * 0.862, benchH = cvs.height * 0.096;
-      var benchCount = 0;
-      for (var b = 0; b < 3; b++) {
-        var bx = benchStartX + b * benchW;
-        var card = scanCell(bx + benchW * 0.14, benchTopY + benchH * 0.08, benchW * 0.72, benchH * 0.86);
-        if (card.darkRatio > 0.08 && card.blueRatio < 0.008) {
-          var bType = (card.qinPurpleRatio > 0.03 && card.qinPurpleRatio > card.liGoldRatio * 1.2) ? 'qin' : 'li';
-          var bLv = readNumberFromRegion(cvs, bx + benchW * 0.18, benchTopY + benchH * 0.66, benchW * 0.64, benchH * 0.40, 1, true);
-          st.bench[b] = { type: bType, lv: Math.min(10, Math.max(1, bLv)) };
-          benchCount++;
-        }
-      }
-
-      st.editMode = false;
-      render();
-      btnEl.disabled = false;
-      btnEl.textContent = '📷 AI 匯入截圖';
-      alert('✅ 全自動盤面與數字辨識完成！\n• 邪祟：' + mobCount + ' 隻｜召喚道具：' + itemCount + ' 個\n• 上陣夥伴：' + heroCount + ' 位｜休息區：' + benchCount + ' 位');
-    };
-    img.src = URL.createObjectURL(file);
-  }
-
-  function render() {
-    wrap.textContent = '';
-    var ai = getBestMove();
-    var bar = el('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:0.84rem;');
-    bar.appendChild(el('div', '', '🏆 功德：' + st.score + ' ｜ 第 ' + st.turn + ' 回合'));
-    var btns = el('div', 'display:flex;gap:5px;flex-wrap:wrap;');
-
-    var bEdit = el('button', 'padding:3px 8px;border-radius:6px;border:1px solid #fbbf24;background:' + (st.editMode ? '#d97706' : '#1e293b') + ';color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', st.editMode ? '✅ 完成擺盤' : '🛠️ 擺盤編輯');
-    bEdit.onclick = function() { st.editMode = !st.editMode; st.sel = null; render(); };
-
-    var bClear = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:0.78rem;cursor:pointer;', '🧹 清空');
-    bClear.onclick = function() {
-      for (var r = 0; r < 8; r++) st.board[r] = [null, null, null, null, null];
-      st.bench = [null, null, null]; st.over = false; st.editMode = true; render();
-    };
-
-    var bF = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #f87171;background:' + (st.sel && st.sel.z === 'fire' ? '#dc2626' : '#1e293b') + ';color:#fca5a5;font-size:0.78rem;cursor:pointer;', '🔥火(' + st.fire + ')');
-    bF.onclick = function() { if (!st.editMode && st.fire > 0 && !st.over) { st.sel = { z: 'fire' }; render(); } };
-
-    var bZ = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #38bdf8;background:#1e293b;color:#7dd3fc;font-size:0.78rem;cursor:pointer;', '❄️冰(' + st.freeze + ')');
-    bZ.onclick = function() { if (!st.editMode && st.freeze > 0 && !st.over && !st.frozen) { st.freeze--; st.frozen = true; render(); } };
-
-    var bR = el('button', 'padding:3px 7px;border-radius:6px;border:1px solid #94a3b8;background:#1e293b;color:#e2e8f0;font-size:0.78rem;cursor:pointer;', '🔄 重開');
-    bR.onclick = initGame;
-
-    var picker = el('input', 'display:none;');
-    picker.type = 'file';
-    picker.accept = 'image/*';
-    var bImport = el('button', 'padding:3px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-size:0.78rem;font-weight:bold;cursor:pointer;', '📷 AI 匯入截圖');
-    bImport.type = 'button';
-    bImport.onclick = function() { picker.click(); };
-    picker.onchange = function(e) {
-      importScreenshotFile(e.target.files && e.target.files[0], bImport);
-      picker.value = '';
-    };
-
-    btns.appendChild(bEdit); btns.appendChild(bClear); btns.appendChild(bF); btns.appendChild(bZ); btns.appendChild(bR); btns.appendChild(picker); btns.appendChild(bImport);
-    bar.appendChild(btns); wrap.appendChild(bar);
-
-    var tipBox = el('div', 'padding:8px 10px;border-radius:8px;background:' + (st.editMode ? 'rgba(245,158,11,0.18)' : 'rgba(168,85,247,0.16)') + ';border:1px solid ' + (st.editMode ? '#fbbf24' : '#a855f7') + ';color:#e9d5ff;font-size:0.82rem;margin-bottom:10px;line-height:1.5;');
-    if (st.editMode) {
-      tipBox.appendChild(el('div', 'font-weight:bold;color:#fde047;', '🛠️ 擺盤編輯中：點擊上方 6x5 格子輸入怪物血量(HP)／切換「召喚」；點擊下方上陣區或休息區設定夥伴與等級，設完按「✅ 完成擺盤」看 AI 解答！'));
-    } else {
-      tipBox.appendChild(el('div', 'font-weight:bold;', '🧠 AI 最高分建議：' + ai.tip));
-    }
-    wrap.appendChild(tipBox);
-
-    var grid = el('div', 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:340px;margin:0 auto 10px auto;');
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 5; c++) {
-        (function(rr, cc) {
-          var cell = st.board[rr][cc], isHero = (rr >= 6);
-          var isBest = !st.editMode && ai.cells.indexOf(rr + '-' + cc) !== -1;
-          var isSel = st.sel && st.sel.z === 'board' && st.sel.r === rr && st.sel.c === cc;
-          var gapTop = (rr === 6) ? 'margin-top:8px;' : '';
-          var box = el('div', gapTop + 'height:44px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:' + (isHero ? '#78350f' : '#1e293b') + ';border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSel ? '2px solid #fbbf24' : (isBest ? '2px dashed #34d399' : (isHero ? '1px solid #d97706' : '1px solid #334155')))));
-          if (cell) {
-            if (cell.kind === 'mob') {
-              box.appendChild(el('div', 'font-size:0.95rem;', '👻'));
-              box.appendChild(el('div', 'font-size:0.68rem;color:#f87171;font-weight:bold;', 'HP:' + cell.hp));
-            } else if (cell.kind === 'item') {
-              box.appendChild(el('div', 'font-size:0.95rem;', '📕'));
-              box.appendChild(el('div', 'font-size:0.65rem;color:#fbbf24;font-weight:bold;', '召喚'));
-            } else {
-              box.appendChild(el('div', 'font-size:0.95rem;', cell.type === 'li' ? '🧿' : '⚡'));
-              box.appendChild(el('div', 'font-size:0.68rem;color:#fde047;font-weight:bold;', (cell.type === 'li' ? '追遠' : '秦璃') + 'Lv' + cell.lv));
-            }
-          } else if (isHero) {
-            box.appendChild(el('span', 'color:#b45309;font-size:0.66rem;', rr === 6 ? '前排' : '後排'));
-          }
-          box.onclick = function() { clickCell('board', rr, cc); };
-          grid.appendChild(box);
-        })(r, c);
-      }
-    }
-    wrap.appendChild(grid);
-
-    wrap.appendChild(el('div', 'text-align:center;font-size:0.78rem;color:#fde68a;margin-bottom:5px;', '🪑 休息區（3格）'));
-    var bGrid = el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:220px;margin:0 auto;');
-    for (var b = 0; b < 3; b++) {
-      (function(bb) {
-        var bh = st.bench[bb], isBestB = !st.editMode && ai.cells.indexOf('b-' + bb) !== -1;
-        var isSelB = st.sel && st.sel.z === 'bench' && st.sel.i === bb;
-        var box = el('div', 'height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:#451a03;border:' + (st.editMode ? '1.5px dashed #fbbf24' : (isSelB ? '2px solid #fbbf24' : (isBestB ? '2px dashed #34d399' : '1px solid #d97706'))));
-        if (bh) {
-          box.appendChild(el('div', 'font-size:0.95rem;', bh.type === 'li' ? '🧿' : '⚡'));
-          box.appendChild(el('div', 'font-size:0.68rem;color:#e2e8f0;font-weight:bold;', (bh.type === 'li' ? '追遠' : '秦璃') + 'Lv' + bh.lv));
-        }
-        box.onclick = function() { clickCell('bench', bb, 0); };
-        bGrid.appendChild(box);
-      })(b);
-    }
-    wrap.appendChild(bGrid);
-  }
+  zjWrapEl = zjEl('div', 'display:none;margin-top:12px;padding-top:10px;border-top:1px solid #334155;');
+  sec.appendChild(zjWrapEl);
 
   toggleBtn.onclick = function() {
-    var open = (wrap.style.display === 'none');
-    wrap.style.display = open ? 'block' : 'none';
+    var open = (zjWrapEl.style.display === 'none');
+    zjWrapEl.style.display = open ? 'block' : 'none';
     toggleBtn.textContent = open ? '收合模擬器 ▲' : '展開模擬器 ▼';
-    if (open && st.board.length === 0) initGame();
+    if (open && zjState.board.length === 0) zjInitGame();
   };
 
-  if (anchor && host) host.insertBefore(sec, anchor);
+  var dmAnchor = null;
+  document.querySelectorAll('section, div').forEach(function(s) {
+    if (!dmAnchor && s.textContent && s.textContent.indexOf('每日官網打卡簽到提醒') !== -1 && (s.tagName === 'SECTION' || s.className.indexOf('card') !== -1)) {
+      dmAnchor = s;
+    }
+  });
+  if (dmAnchor && dmAnchor.parentElement) dmAnchor.parentElement.insertBefore(sec, dmAnchor);
   else document.body.insertBefore(sec, document.body.firstChild);
 })();
 </script>
-
-
-
-
 </body>
-</html> 
+</html>
